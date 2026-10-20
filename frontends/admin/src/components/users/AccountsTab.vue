@@ -139,7 +139,7 @@ const toggleLogins = async (event: Event, user: AdminUser) => {
         </div>
       </template>
       <template #content>
-        <DataTable
+        <DataTable class="stack-on-phone"
           data-tour="users-table"
           :value="page.users"
           :loading="page.usersLoading"

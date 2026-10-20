@@ -51,27 +51,29 @@ const selectTheme = async (value: 'light' | 'dark' | 'system') => {
         :class="{ connected: isConnected, disconnected: !isConnected }"
       >
         <i :class="isConnected ? 'pi pi-wifi' : 'pi pi-exclamation-triangle'"></i>
-        {{ isConnected ? 'Connected' : 'Disconnected' }}
+        <span class="header-label">{{ isConnected ? 'Connected' : 'Disconnected' }}</span>
       </span>
       <span
         v-if="!settingsStore.hideDemoMode && rightsStore.can('importexport.page')"
         class="demo-mode-badge"
         :class="{ active: route.name === 'demo' }"
         data-testid="demo-mode-badge"
+        title="Demo Mode"
         @click="router.push('/demo')"
       >
         <i class="pi pi-sparkles"></i>
-        Demo Mode
+        <span class="header-label">Demo Mode</span>
       </span>
       <span
         v-if="!(settingsStore.hideUserTours && settingsStore.hideAdminTours) && rightsStore.can('tour.page')"
         class="demo-mode-badge"
         :class="{ active: route.name === 'tour' }"
         data-testid="tour-badge"
+        title="Tour"
         @click="router.push('/tour')"
       >
         <i class="pi pi-compass"></i>
-        Tour
+        <span class="header-label">Tour</span>
       </span>
     </div>
     <button
@@ -92,7 +94,7 @@ const selectTheme = async (value: 'light' | 'dark' | 'system') => {
         class="app-menubar"
         :class="{ 'app-menubar--disabled': !isConnected }"
         :aria-disabled="!isConnected"
-        breakpoint="600px"
+        breakpoint="768px"
       />
       <RouterLink
         to="/account"
@@ -102,7 +104,7 @@ const selectTheme = async (value: 'light' | 'dark' | 'system') => {
         title="My account"
       >
         <i class="pi pi-user"></i>
-        {{ authStore.username }}
+        <span class="header-label">{{ authStore.username }}</span>
       </RouterLink>
       <Button
         :icon="isDark ? 'pi pi-moon' : 'pi pi-sun'"

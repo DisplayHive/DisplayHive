@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted } from 'vue'
 import { RouterView } from 'vue-router'
 import { useSocket } from './composables/useSocket'
 import { useAuthStore } from './stores/auth'
 import { useSessionLifecycle } from './composables/useSessionLifecycle'
 import { useSecurityStatus } from './composables/useSecurityStatus'
+import { installStackedTables } from './composables/useStackedTables'
 import LoginView from './views/LoginView.vue'
 import ChangePasswordView from './views/ChangePasswordView.vue'
 import AppBanners from './components/app/AppBanners.vue'
@@ -20,6 +22,10 @@ import ConfirmDialog from 'primevue/confirmdialog'
 const { isConnected } = useSocket()
 const authStore = useAuthStore()
 useSessionLifecycle()
+onMounted(() => {
+  const stop = installStackedTables()           // tables become cards on a phone (assets/shell/responsive.css)
+  onBeforeUnmount(stop)
+})
 const security = useSecurityStatus()
 </script>
 

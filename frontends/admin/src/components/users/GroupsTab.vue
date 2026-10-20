@@ -66,7 +66,7 @@ const deleteGroup = (group: RightsGroup) => {
         </div>
       </template>
       <template #content>
-        <DataTable
+        <DataTable class="stack-on-phone"
           data-tour="users-groups-table"
           :value="page.orderedGroups"
           :loading="page.rightsLoading"

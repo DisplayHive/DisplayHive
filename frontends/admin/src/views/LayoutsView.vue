@@ -131,7 +131,7 @@ const refreshData = () => {
     />
     <Card>
       <template #content>
-        <DataTable
+        <DataTable class="stack-on-phone"
           data-tour="layouts-table"
           :value="filteredLayouts"
           :loading="loading"

@@ -432,6 +432,33 @@ typo'd or invented icon name fails silently instead of erroring. Check
 `node_modules/primeicons/primeicons.css` for the canonical list before using
 a name you haven't used elsewhere in the app.
 
+## Mobile (phones, up to 768px wide)
+
+The admin is meant to be usable on a phone for looking things up and quick actions; everything phone-specific lives in
+`assets/shell/responsive.css`, under `@media (max-width: 768px)` (the PrimeVue menubar folds into its button at the same
+width: `breakpoint="768px"` in `AppHeader.vue`). Rules:
+
+- **The top bar is two short rows** (about 95px): logo, connection state and the menu button; below them six icon buttons.
+  The brand and controls wrappers use `display: contents` so that all of them are cells of the header's grid. Put a
+  word next to an icon in a `<span class="header-label">`: it is hidden on a phone (the icon needs a `title`).
+- **The opened menu is dark**, over the whole width, and its groups unfold inside it (`position: static`): the entries
+  are white (`header.css`), so a light list would show nothing.
+- **Banners are one line each**; the long text of the critical security block is a `<details>` that starts folded on a
+  phone (`AppBanners.vue`), and banners scroll away with the page instead of staying fixed.
+- **No page may be wider than the screen**: rows of filters and buttons need `flex-wrap: wrap`; a wide table scrolls
+  inside its own wrapper, never the page (`e2e/specs/mobile.spec.ts` checks fourteen pages at 390px).
+- **Touch targets** are at least 40px high (36px for small buttons).
+- **Nothing is fixed over the content** on a phone: the version line is part of the page flow.
+- **Tables become cards** up to 640px: a `<DataTable class="stack-on-phone">` draws each row as a card (the first labelled
+  cell with text is the heading, the ID column is left out, the actions sit at the bottom). The column names are copied
+  onto the cells by `composables/useStackedTables.ts` (`data-label`), CSS in `responsive.css` does the rest. Mark every
+  new list table that way; a table with only a few narrow columns can do without. Sorting by header is not offered in
+  card mode.
+- **Dialogs are sheets from the bottom** up to 768px: full width, at most 92% of the screen high, the content scrolls and
+  the footer buttons stay in view. Do not set a dialog's size with `!important` yourself.
+- **Content edit** shows the form first and the preview under it (the preview width of Settings is for the desktop).
+- **No card inside a card** in tab panels on a phone (`.p-tabpanels .p-card` loses its frame).
+
 ## Dark mode
 
 Dark mode is a user preference (`AdminUser.preferences.theme`,

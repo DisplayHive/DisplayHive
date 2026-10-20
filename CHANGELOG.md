@@ -9,6 +9,13 @@ they are called out under **Breaking changes**.
 
 ### Added
 
+- **The admin works better on a phone:** the top bar is two short rows with icons instead of four tall ones, the menu
+  opens over the page with its groups unfolding inside it, the long security warning starts folded, the page header
+  is compact, filter rows wrap instead of widening the page (Screens, Settings and Logger no longer scroll sideways),
+  buttons are finger-sized and the version line no longer covers the page. Lists (Screens, Devices, Content, Users,
+  Groups, Layouts, Content types, Designs, Screen groups) are cards on a phone instead of a table with hidden columns,
+  dialogs are sheets from the bottom, the content editor shows its preview under the form and tab pages lose the card
+  inside the card.
 - **Missing media in the screen's debug panel:** the panel lists every picture, video, audio file or stylesheet image
   that could not be loaded, with the name of the content (and container) that asked for it; the status indicator's
   `mim` tooltip and the screen log name them too. A missing smaller copy of an image is no longer reported as missing

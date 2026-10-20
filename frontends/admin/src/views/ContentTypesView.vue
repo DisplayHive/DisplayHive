@@ -185,7 +185,7 @@ useOpenFromQuery(() => contentTypes.value, openEditDialog, () => canEdit.value)
     />
     <Card>
       <template #content>
-        <DataTable
+        <DataTable class="stack-on-phone"
           data-tour="contenttypes-table"
           :value="filteredContentTypes"
           :loading="loading"

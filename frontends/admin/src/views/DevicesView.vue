@@ -205,7 +205,7 @@ useOpenFromQuery(() => devicesStore.devices, openRenameDialog, () => canRename.v
     />
     <Card>
       <template #content>
-        <DataTable
+        <DataTable class="stack-on-phone"
           data-tour="devices-table"
           :value="filteredDevices"
           :loading="devicesStore.loading"

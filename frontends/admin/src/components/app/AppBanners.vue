@@ -13,6 +13,8 @@ defineProps<{
 }>()
 
 const authStore = useAuthStore()
+// On a phone the long explanation starts folded (one line each); on a wide screen it is open as before.
+const compact = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 768px)').matches
 </script>
 
 <template>
@@ -48,15 +50,17 @@ const authStore = useAuthStore()
       role="alert"
       data-testid="security-critical"
     >
-      <div class="security-critical-title">
-        <i class="pi pi-shield"></i>
-        Insecure server configuration — fix this before going live
-      </div>
-      <ul class="security-critical-list">
-        <li v-for="issue in criticalIssues" :key="issue.title" data-testid="security-warning">
-          <strong>{{ issue.title }}</strong> {{ issue.detail }}
-        </li>
-      </ul>
+      <details class="security-critical-details" :open="!compact">
+        <summary class="security-critical-title">
+          <i class="pi pi-shield"></i>
+          <span>Insecure server configuration — fix this before going live</span>
+        </summary>
+        <ul class="security-critical-list">
+          <li v-for="issue in criticalIssues" :key="issue.title" data-testid="security-warning">
+            <strong>{{ issue.title }}</strong> {{ issue.detail }}
+          </li>
+        </ul>
+      </details>
     </div>
     <div
       v-for="(warning, i) in warnings"

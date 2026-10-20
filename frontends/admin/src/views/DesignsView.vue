@@ -271,7 +271,7 @@ useOpenFromQuery(() => designs.value, openEditDialog, () => canEdit.value)
     />
     <Card>
       <template #content>
-        <DataTable
+        <DataTable class="stack-on-phone"
           data-tour="designs-table"
           :value="filteredDesigns"
           :loading="loading"

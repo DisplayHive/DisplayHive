@@ -211,7 +211,7 @@ useOpenFromQuery(() => screensStore.screens, openRenameDialog, () => canEdit.val
     />
     <Card>
       <template #content>
-        <DataTable
+        <DataTable class="stack-on-phone"
           data-tour="screens-table"
           :value="filteredScreens"
           :loading="screensStore.loading"

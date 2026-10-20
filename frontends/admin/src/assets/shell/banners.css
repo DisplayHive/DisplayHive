@@ -31,6 +31,27 @@
   color: #fbbf24;
 }
 
+/* The title is the <summary> of a <details>: no marker of its own, it can be folded on a phone. */
+.security-critical-details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.security-critical-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.security-critical-details > summary::after {
+  content: '\25BE';
+  margin-left: auto;
+  padding-left: 0.5rem;
+  display: none;
+}
+
+.security-critical-details:not([open]) > summary::after {
+  content: '\25B8';
+}
+
 .security-critical-list {
   margin: 0.55rem 0 0;
   padding-left: 1.9rem;

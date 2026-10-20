@@ -105,7 +105,7 @@ useOpenFromQuery(() => screengroupsStore.screengroups, openEditDialog, () => can
     />
     <Card>
       <template #content>
-        <DataTable
+        <DataTable class="stack-on-phone"
           data-tour="screengroups-table"
           :value="filteredScreenGroups"
           :loading="screengroupsStore.loading"

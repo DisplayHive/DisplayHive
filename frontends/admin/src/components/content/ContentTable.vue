@@ -160,7 +160,7 @@ watch([expandedRows, () => props.items, rowRatio, draftContainers, () => props.d
   </div>
 
   <template v-else>
-    <DataTable
+    <DataTable class="stack-on-phone"
       v-model:expandedRows="expandedRows"
       :value="items"
       stripedRows
