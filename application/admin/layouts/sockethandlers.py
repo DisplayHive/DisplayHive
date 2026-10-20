@@ -226,11 +226,7 @@ def register_admin_layouts_handlers(socketio, app, db):
 
         upsert_container_styles(db, design.id, int(contentcontainer_id), styles)
         db.session.commit()
-        try:
-            from application.utils import reload_devices_on_all_screens
-            reload_devices_on_all_screens(socketio, db)
-        except Exception:
-            logger.exception('Failed to reload screens after container design change')
+        push_content_list_to_all_screens(socketio, app, db)    # the screens update themselves, they are not reloaded
         socketio.emit('displayhive:admin:stc:design_preview', build_design_payload(db), room=request.sid)
         return {'success': True}
 

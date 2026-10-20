@@ -114,7 +114,7 @@ def render_container_style_css(db, design) -> str:
     return '\n\n'.join(blocks)
 
 
-def render_global_style_css(db, design) -> str:
+def render_global_style_css(db, design, override=None) -> str:
     """Assemble a single `.dh-container { ... }` rule from this Design's
     stored global style overrides (DesignGlobalStyle) — every container div
     carries this shared class, so it applies everywhere at once.
@@ -122,20 +122,27 @@ def render_global_style_css(db, design) -> str:
     Same blank-value-means-unset and default-color-reference-resolution
     behavior as render_container_style_css(). Returns '' if the Design has
     no global overrides at all.
+
+    *override*: a ``{property: value}`` dict used instead of the stored rows (the Design dialog's live preview of
+    values that are not saved yet).
     """
     from application.models import DesignGlobalStyle
 
-    rows = db.session.execute(
-        db.select(DesignGlobalStyle)
-        .where(DesignGlobalStyle.design_id == design.id)
-        .order_by(DesignGlobalStyle.id)
-    ).scalars().all()
+    if override is None:
+        rows = db.session.execute(
+            db.select(DesignGlobalStyle)
+            .where(DesignGlobalStyle.design_id == design.id)
+            .order_by(DesignGlobalStyle.id)
+        ).scalars().all()
+        pairs = [(row.property, row.value) for row in rows]
+    else:
+        pairs = [(prop, value) for prop, value in override.items() if clean_style_pair(prop, value)]
 
     props = []
-    for row in rows:
-        value = resolve_default_color(design, (row.value or '').strip())
+    for prop, raw in pairs:
+        value = resolve_default_color(design, (raw or '').strip())
         if value:
-            props.append((row.property, value))
+            props.append((prop, value))
     if not props:
         return ''
 
@@ -217,6 +224,12 @@ _STYLE_PROP_RE = re.compile(r'^[a-z][a-z-]*$')
 # Values are written verbatim into `.dh-container-<id> { prop: value; }`, so
 # anything that could close the rule or pull in external resources is dropped.
 _STYLE_VALUE_FORBIDDEN = re.compile(r'[{};<>\\]|/\*|url\(|@import', re.IGNORECASE)
+
+
+def clean_style_pair(prop, value) -> bool:
+    """Is (*prop*, *value*) safe to write into a ``.dh-container { prop: value; }`` rule?"""
+    return (isinstance(prop, str) and bool(_STYLE_PROP_RE.match(prop))
+            and (value is None or (isinstance(value, str) and not _STYLE_VALUE_FORBIDDEN.search(value))))
 
 
 def upsert_container_styles(db, design_id: int, contentcontainer_id: int, styles: dict) -> None:
@@ -356,7 +369,10 @@ def indicator_payload(design) -> dict:
     }
 
 
-def build_design_payload(db) -> dict:
+_ACTIVE = object()
+
+
+def build_design_payload(db, design=_ACTIVE, *, global_styles=None, gradient_ids=None) -> dict:
     """Assemble the same `{name, html, css, background_effect}` shape pushed
     to screens as `upd_content`'s `design` field — the currently active/
     default Design's HTML, its fully-layered CSS (global/container styles,
@@ -366,10 +382,15 @@ def build_design_payload(db) -> dict:
     Also used by the admin Layout editor to preview the active Design behind
     the container-positioning canvas — see
     application/admin/layouts/sockethandlers.py's get_design_preview.
+
+    *design* picks another one (or an unsaved one, as the Design dialog's live preview does); by default it
+    is the active Design. *global_styles* (``{property: value}``) and *gradient_ids* replace the stored
+    global styles and applied gradients (the dialog's values that are not saved yet).
     """
     from application.utils.design import get_default_design
 
-    design = get_default_design(db)
+    if design is _ACTIVE:
+        design = get_default_design(db)
 
     # CSS precedence, low to high (all layers are equal-specificity single-
     # class/element selectors, so source order breaks the tie): global
@@ -379,13 +400,13 @@ def build_design_payload(db) -> dict:
     # an unset property just falls through to whatever's beneath it.
     css_layers = []
     if design is not None:
-        global_style_css = render_global_style_css(db, design)
+        global_style_css = render_global_style_css(db, design, global_styles)
         if global_style_css:
             css_layers.append(global_style_css)
         container_style_css = render_container_style_css(db, design)
         if container_style_css:
             css_layers.append(container_style_css)
-        backdrop_css = render_backdrop_css(db, design)
+        backdrop_css = render_backdrop_css(db, design, gradient_ids)
         if backdrop_css:
             css_layers.append(backdrop_css)
     base_css = getattr(design, 'css', '') or ''
@@ -433,7 +454,7 @@ def build_design_payload(db) -> dict:
     return design_payload
 
 
-def render_backdrop_css(db, design) -> str:
+def render_backdrop_css(db, design, gradient_ids=None) -> str:
     """Assemble the single `body { ... }` rule for a Design's Backdrop:
     background-color, plus a background-image stack of every applied
     Gradient (in their configured order, frontmost first) followed by the
@@ -454,6 +475,9 @@ def render_backdrop_css(db, design) -> str:
         .where(DesignGradient.design_id == design.id)
         .order_by(DesignGradient.order, DesignGradient.id)
     ).scalars().all()
+
+    if gradient_ids is not None:        # the dialog's unsaved choice, in its order
+        rows = [g for g in (db.session.get(Gradient, int(i)) for i in gradient_ids if str(i).lstrip('-').isdigit()) if g]
 
     layers = [v for v in (gradient_css_value(g, design) for g in rows) if v]
 

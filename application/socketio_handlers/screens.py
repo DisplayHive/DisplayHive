@@ -103,15 +103,12 @@ def register_screen_handlers(socketio, app, db):
         # Optional: which aspect ratio this screen gets (selects the best
         # matching Layout variation). Ignored if invalid; only ratios the
         # active Design offers (or the 16:9 base) are accepted.
-        ratio_changed = False
-        rotation_changed = False
         if 'rotation' in message:
             try:
                 rotation = int(message.get('rotation')) % 360
             except (TypeError, ValueError):
                 rotation = None
             if rotation in (0, 90, 180, 270):
-                rotation_changed = rotation != (screen.rotation or 0)
                 screen.rotation = rotation
         if 'aspect_ratio' in message:
             from application.utils.aspect_ratio import BASE_RATIO, normalize_ratio, parse_ratio_list
@@ -119,7 +116,6 @@ def register_screen_handlers(socketio, app, db):
             ratio = normalize_ratio(message.get('aspect_ratio'))
             design = get_default_design(db)
             if ratio and (ratio == BASE_RATIO or ratio in parse_ratio_list(getattr(design, 'aspect_ratios', None))):
-                ratio_changed = ratio != screen.aspect_ratio
                 screen.aspect_ratio = ratio
 
         if screengroup_ids:
@@ -165,14 +161,9 @@ def register_screen_handlers(socketio, app, db):
         except Exception:
             logger.exception('rename_screen: failed to push config/content')
 
-        # A new aspect ratio changes which Layout variation the screen renders,
-        # and a new rotation how the whole page is laid out, so reload the
-        # attached devices outright.
-        if ratio_changed or rotation_changed:
-            try:
-                _reload_devices_on_screen(screen)
-            except Exception:
-                logger.exception('rename_screen: failed to reload devices after aspect ratio/rotation change')
+        # A new aspect ratio changes which Layout variation the screen renders (it is in the content snapshot
+        # pushed above) and a new rotation how the page is laid out (it is in the device config pushed above): the
+        # screens turn and re-render in place, they are not reloaded.
 
         logger.info("Screen renamed from '%s' to '%s' with %s screengroups", old_name, new_name, len(screengroup_ids))
         return ok()

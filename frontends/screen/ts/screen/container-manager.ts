@@ -376,6 +376,14 @@ export function cancelOutros(): void {
   outroActive = false;
 }
 
+/**
+ * Forget what the containers were painted with, so the next renderScene() paints all of them again (their HTML and CSS
+ * are adapted to the rotation when painted: a turn of the screen needs that).
+ */
+export function forgetPainted(): void {
+  for (const id of Object.keys(lastPainted)) delete lastPainted[id];
+}
+
 /** Blank every known container (e.g. when the rotation has nothing to show). */
 export function clearAllContainers(): void {
   introAfterOutro = outroActive;

@@ -126,6 +126,149 @@ test.describe('Designs page', () => {
   })
 
   // ---------------------------------------------------------------------------
+  // 2b. The editor: sections on the left, a live preview with sample content on the right
+  // ---------------------------------------------------------------------------
+
+  test('edit dialog shows one section at a time and a live preview of sample content', async ({ page, backendUrl }) => {
+    await gotoDesigns(page, backendUrl)
+    const row = page.locator('tr', { hasText: designNameHolder.current })
+    await row.locator('button[title="Edit"]').click()
+    const dialog = page.locator('.p-dialog', { hasText: 'Edit Design' })
+    await expect(dialog).toBeVisible({ timeout: 5_000 })
+
+    const editor = dialog.getByTestId('design-editor')
+    await expect(editor.getByTestId('design-section-basics')).toHaveAttribute('aria-current', 'true')
+    await expect(dialog.locator('#design-name')).toBeVisible()
+
+    await editor.getByTestId('design-section-look').click()
+    await expect(dialog.locator('#design-name')).toBeHidden()
+    await expect(dialog.getByText('Backdrop').first()).toBeVisible()
+    await editor.getByTestId('design-section-motion').click()
+    await expect(dialog.getByTestId('design-transition-type')).toBeVisible()
+    await editor.getByTestId('design-section-code').click()
+    await expect(dialog.locator('.p-panel', { hasText: 'Custom HTML' }).first()).toBeVisible()
+
+    // The preview is a sandboxed frame showing the design behind made-up content (not the instance's).
+    const preview = dialog.getByTestId('design-preview')
+    await expect(preview).toBeVisible()
+    await expect(preview.frameLocator('iframe').frameLocator('iframe').getByText('Welcome to the Summer Festival')).toBeVisible({ timeout: 15_000 })
+    await expect(preview).toContainText('Made-up sample content')
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden({ timeout: 5_000 })
+  })
+
+  test('editing in the dialog changes the preview at once but the stored design only on Update', async ({ page, backendUrl }) => {
+    await gotoDesigns(page, backendUrl)
+    const stored = () =>
+      page.evaluate(
+        (id: number) =>
+          new Promise<Record<string, string>>((resolve) => {
+            const socket = (window as any).__displayhive_socket__
+            const t = setTimeout(() => resolve({}), 8_000)
+            socket.once('displayhive:admin:stc:design_global_styles', (m: any) => { clearTimeout(t); resolve(m.data) })
+            socket.emit('displayhive:admin:cts:get_design_global_styles', { design_id: id })
+          }),
+        designId,
+      )
+    const before = await stored()
+
+    await page.locator('tr', { hasText: designNameHolder.current }).locator('button[title="Edit"]').click()
+    const dialog = page.locator('.p-dialog', { hasText: 'Edit Design' })
+    await expect(dialog).toBeVisible({ timeout: 5_000 })
+    const preview = dialog.getByTestId('design-preview')
+    const text = preview.frameLocator('iframe').frameLocator('iframe').locator('.dh-container-sample-text')
+    await expect(text).toBeVisible({ timeout: 15_000 })
+    const sizeBefore = await text.evaluate((el) => getComputedStyle(el).fontSize)
+
+    // The first number field of Global Styles is the font size (in vh).
+    await dialog.getByTestId('design-section-look').click()
+    const field = dialog.locator('.p-panel', { hasText: 'Global Styles' }).locator('.p-inputnumber-input').first()
+    await field.click()
+    await page.keyboard.type('9')
+    await page.keyboard.press('Tab')
+    await expect.poll(() => text.evaluate((el) => getComputedStyle(el).fontSize), { timeout: 10_000 }).not.toBe(sizeBefore)
+    // ...but nothing reached the live system: the stored styles are still the old ones.
+    expect(await stored()).toEqual(before)
+
+    await dialog.getByRole('button', { name: 'Update' }).click()
+    await expect(page.locator('.p-toast-message').filter({ hasText: /Design updated|Could not/ }).first()).toContainText('Design updated', { timeout: 10_000 })
+    await expect.poll(stored, { timeout: 10_000 }).not.toEqual(before)
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden({ timeout: 5_000 })
+  })
+
+  test('a stored background effect is drawn in its panel at once, not only after a change', async ({ page, backendUrl }) => {
+    await gotoDesigns(page, backendUrl)
+    // Give the design an effect (what the Effect panel would store).
+    await page.evaluate(
+      (id: number) =>
+        new Promise<void>((resolve) => {
+          const socket = (window as any).__displayhive_socket__
+          socket.emit('displayhive:admin:cts:update_design', { id, background_effect: 'star-trail', background_effect_settings: '{}' }, () => resolve())
+        }),
+      designId,
+    )
+    await page.locator('tr', { hasText: designNameHolder.current }).locator('button[title="Edit"]').click()
+    const dialog = page.locator('.p-dialog', { hasText: 'Edit Design' })
+    await expect(dialog).toBeVisible({ timeout: 5_000 })
+    await dialog.getByTestId('design-section-look').click()
+    const box = dialog.locator('.effect-preview-box')
+    await expect(box).toBeVisible({ timeout: 10_000 })
+    await expect(box.locator('> *').first()).toBeAttached({ timeout: 10_000 }) // the effect's element, drawn without touching anything
+    expect(await box.evaluate((el) => (el.firstElementChild as HTMLElement | null)?.tagName.toLowerCase() ?? '')).toMatch(/^bb-/)
+    // It is drawn at the size of its box (an effect started while its section was hidden keeps the default 300x150).
+    await expect
+      .poll(
+        () =>
+          box.evaluate((el) => {
+            const canvas = (el.firstElementChild as any)?.shadowRoot?.querySelector('canvas') as HTMLCanvasElement | null
+            return canvas ? Math.abs(canvas.width - el.clientWidth) <= 2 && canvas.height > 150 : false
+          }),
+        { timeout: 10_000 },
+      )
+      .toBe(true)
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden({ timeout: 5_000 })
+  })
+
+  test('the preview can show content of the instance, with "Generic sample content" first', async ({ page, backendUrl }) => {
+    await gotoDesigns(page, backendUrl)
+    await page.locator('tr', { hasText: designNameHolder.current }).locator('button[title="Edit"]').click()
+    const dialog = page.locator('.p-dialog', { hasText: 'Edit Design' })
+    await expect(dialog).toBeVisible({ timeout: 5_000 })
+    const select = dialog.getByTestId('design-preview-sample')
+    await expect(select).toContainText('Generic sample content')
+    await select.click()
+    await expect(page.getByRole('option').first()).toHaveText('Generic sample content')
+    await page.keyboard.press('Escape')
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden({ timeout: 5_000 })
+  })
+
+  test('the Designs tour can be completed with "Next" alone, through the sections, to "Exit Tour"', async ({ page, backendUrl }) => {
+    await page.addInitScript((url: string) => {
+      ;(window as any).__DISPLAYHIVE_TEST_BACKEND_URL__ = url
+    }, backendUrl)
+    await page.goto(`${adminUrl}/tour`)
+    await page.locator('.tour-card', { hasText: 'Designs' }).first().getByRole('button', { name: 'Start Tour' }).click()
+
+    const titles: string[] = []
+    const next = page.locator('.driver-popover-next-btn')
+    for (let i = 0; i < 40; i++) {
+      await expect(page.locator('.driver-popover-title')).toBeVisible({ timeout: 10_000 })
+      titles.push((await page.locator('.driver-popover-title').innerText()).trim())
+      const label = (await next.innerText()).trim()
+      await next.click()
+      if (label === 'Exit Tour') break
+    }
+    expect(titles[titles.length - 1]).toBe('Save your changes')
+    for (const wanted of ['Sections', 'Live preview', 'Backdrop', 'Transition', 'Custom HTML and CSS']) {
+      expect(titles, wanted).toContain(wanted)
+    }
+    await expect(page).toHaveURL(/\/tour$/)
+  })
+
+  // ---------------------------------------------------------------------------
   // 3. Delete a disposable design via UI
   // ---------------------------------------------------------------------------
 

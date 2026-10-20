@@ -51,7 +51,8 @@ function createGradients(form: Ref<DesignForm>) {
   }
 
   const handleDesignGradients = (data: { design_id?: number; gradient_ids?: number[] }) => {
-    if (!data || data.design_id !== form.value.id) return
+    // Only the first answer fills the form: a later one must not wipe a choice the person has made since.
+    if (!data || data.design_id !== form.value.id || form.value.gradient_ids !== null) return
     form.value.gradient_ids = data.gradient_ids || []
   }
 
@@ -84,19 +85,14 @@ function createGradients(form: Ref<DesignForm>) {
   const combinedCss = (list: Gradient[]) => combinedGradientCss(list, resolveStopColorHex)
 
   const selectedGradients = computed(() =>
-    form.value.gradient_ids
+    (form.value.gradient_ids ?? [])
       .map((id) => gradients.value.find((g) => g.id === id))
       .filter((g): g is Gradient => !!g),
   )
 
+  // Only the dialog's choice changes; it is saved with the design (and shown in the live preview before that).
   const setDesignGradients = (gradientIds: number[] | undefined) => {
     form.value.gradient_ids = gradientIds || []
-    if (!form.value.id) return
-    void request(
-      'displayhive:admin:cts:set_design_gradients',
-      { design_id: form.value.id, gradient_ids: form.value.gradient_ids },
-      { error: 'Could not save the gradients' },
-    )
   }
 
   // Manage (list) dialog

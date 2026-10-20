@@ -87,8 +87,24 @@ the same set of layouts and the same active design.
 A design (**Designs** page, `/designs`) is the instance-wide visual skin.
 The list lets you **Make Active** (flips the one `isDefault` design — active
 for every screen at once), **Copy** (duplicates HTML/CSS/description under a
-new name), or **Delete** a design. The editor is a set of collapsible
-panels, layered in this order (later panels win over earlier ones):
+new name), or **Delete** a design. The editor has three parts: a list of
+**sections** on the left (**Basics**: name, default colors, aspect ratios;
+**Look**: backdrop, background effect, global styles; **Motion**: indicator,
+transition; **Code**: HTML and CSS), the section you picked in the middle, and
+a **live preview** on the right. The preview shows the design as you are
+editing it, saved or not, behind a made-up sample slide (a heading, text, a
+picture and a clock) in a ratio of your choice. By default the sample content is
+fixed and made up, not taken from your screens; a drop-down under the preview
+("Generic sample content" first) can instead show one of the content elements
+of this instance with its real layout (needs the right to see content; it is a
+view only). Transitions are not played in the preview. **Nothing you change in
+the dialog reaches the screens before you press Update or Save** — that includes
+the Global Styles and the gradients applied in the Backdrop panel, which used
+to be stored as you changed them. (The gradient library itself, where gradients
+are created or edited, is separate and still saves in its own dialog.) On a narrow window the sections become a row
+above the content and the preview moves below it. A new design starts with
+Basics and Code; the other sections appear once it has been saved. The
+styling panels are layered in this order (later ones win over earlier ones):
 
 1. **Default Colors** — a named color palette scoped to this design. Every
    color picker elsewhere in the editor can either pick a one-off color or
@@ -111,8 +127,10 @@ panels, layered in this order (later panels win over earlier ones):
    the next one. Choose whether it is shown, its **color** (including the
    design's default colors), its **height** (in % of the screen height) and
    its **direction** (left to right or right to left). It turns with the
-   screen if the screen is rotated, and saving the active design reloads the
-   screens so the change shows up.
+   screen if the screen is rotated. Saving the active design updates the screens
+   in place, they are not reloaded (only a change of the design's HTML that
+   involves scripts makes a screen reload, because scripts cannot be swapped
+   in place).
 5. **Transition** — the animation with which the content of a container changes
    when the next scene starts. The effects come in three classes:
    - *Light* (movement and fading, fine on any screen): fade, slide, push and

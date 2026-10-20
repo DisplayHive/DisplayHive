@@ -26,12 +26,14 @@ export function getRotation(): Rotation {
 
 const isQuarterTurn = (): boolean => rotation === 90 || rotation === 270;
 
-/** Sets (and remembers) the rotation, then re-applies the stage transform. */
-export function setRotation(deg: number): void {
+/** Sets (and remembers) the rotation, then re-applies the stage transform. Returns whether it changed. */
+export function setRotation(deg: number): boolean {
   const next = ((Math.round(deg / 90) * 90) % 360 + 360) % 360;
+  const before = rotation;
   rotation = next === 90 || next === 180 || next === 270 ? next : 0;
   setStoredRotation(rotation);
   applyStageTransform();
+  return rotation !== before;
 }
 
 // 1.5vh / -.5 vw / 100dvh … -> same number with the h/w axis swapped.

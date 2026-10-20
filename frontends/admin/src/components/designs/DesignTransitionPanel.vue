@@ -104,6 +104,7 @@ const heavy = computed(() => selected.value?.effort === 'heavy' || ['random', 'r
   <DesignPanel
     title="Transition"
     description="How the content of a container changes when the next scene starts. The time counts inside the scene's duration."
+    header-tour="designs-transition-header"
   >
     <div class="font-properties-grid">
       <div class="field">

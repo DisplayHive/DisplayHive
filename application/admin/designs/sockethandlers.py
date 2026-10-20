@@ -14,9 +14,9 @@ def register_admin_designs_handlers(socketio, app, db):
     a separate concern — see application/admin/layouts.
     """
     from application.admin.designs.helper import (
-        emit_designs_update, upsert_container_styles,
+        build_design_payload, emit_designs_update, upsert_container_styles,
         clean_indicator_color, clean_indicator_height, clean_indicator_direction,
-        clean_transition, clean_transition_direction, clean_transition_duration, clean_transition_scope, clean_transition_stagger, TRANSITION_DEFAULT_DURATION_MS,
+        clean_transition, clean_transition_direction, clean_transition_duration, clean_transition_scope, clean_transition_stagger, clean_style_pair, TRANSITION_DEFAULT_DURATION_MS,
     )
     from application.socketio_handlers.actions import admin_action, get_or_fail, Fail, ok
     from application.models import Design, DesignContainerStyle, DesignGlobalStyle, Gradient
@@ -34,16 +34,12 @@ def register_admin_designs_handlers(socketio, app, db):
         emit_designs_update(socketio, app, db, room=room)
 
     def _push_screens_if_active(design):
-        # Per-container style edits only matter to screens if this Design is
-        # the one currently shown — mirrors handle_update_design's own
-        # isDefault-gated reload below.
+        """Show a change of the Design on the screens — only if it is the one currently shown. The screens are sent
+        the new content snapshot (it carries the Design) and update themselves; they are not reloaded."""
         if not design.isDefault:
             return
-        try:
-            from application.utils import reload_devices_on_all_screens
-            reload_devices_on_all_screens(socketio, db)
-        except Exception:
-            logger.exception('Failed to reload screens after container style change')
+        from application.utils import push_content_list_to_all_screens
+        push_content_list_to_all_screens(socketio, app, db)
 
     @socketio.on('displayhive:admin:cts:get_designs')
     @admin_action('designs.page')
@@ -142,14 +138,36 @@ def register_admin_designs_handlers(socketio, app, db):
         _emit_designs()
         return ok(id=design.id)
 
-    @socketio.on('displayhive:admin:cts:update_design')
-    @admin_action('designs.edit')
-    def handle_update_design(data=None):
-        """Update a design from socket payload."""
-        if not data or not isinstance(data, dict):
-            raise Fail('Invalid payload')
-        design = get_or_fail(db, Design, data.get('id'), 'Design')
+    def _store_global_styles(design_id, styles):
+        """Make the stored global styles of a design exactly *styles* (a blank value removes the property)."""
+        existing = {
+            row.property: row
+            for row in db.session.execute(
+                db.select(DesignGlobalStyle).where(DesignGlobalStyle.design_id == design_id)
+            ).scalars().all()
+        }
+        for prop, value in styles.items():
+            value = (value or '').strip() if isinstance(value, str) or value is None else ''
+            row = existing.get(prop)
+            if not value or not clean_style_pair(prop, value):
+                if row:
+                    db.session.delete(row)
+                continue
+            if row:
+                row.value = value
+                db.session.add(row)
+            else:
+                db.session.add(DesignGlobalStyle(design_id=design_id, property=prop, value=value))
 
+    def _store_gradients(design_id, gradient_ids):
+        """Make the applied gradients of a design exactly *gradient_ids*, in this order (first = frontmost)."""
+        from application.models import DesignGradient
+        db.session.execute(db.delete(DesignGradient).where(DesignGradient.design_id == design_id))
+        for order, gradient_id in enumerate(gradient_ids):
+            db.session.add(DesignGradient(design_id=design_id, gradient_id=int(gradient_id), order=order))
+
+    def _apply_design_fields(design, data):
+        """Set the fields present in *data* on *design* (the update handler's rules, also used by the live preview)."""
         design.name = data.get('name', design.name)
         design.description = data.get('description', design.description)
         design.html = data.get('html', design.html)
@@ -195,6 +213,22 @@ def register_admin_designs_handlers(socketio, app, db):
         if 'transition_stagger' in data:
             design.transition_stagger = clean_transition_stagger(data.get('transition_stagger'))
 
+    @socketio.on('displayhive:admin:cts:update_design')
+    @admin_action('designs.edit')
+    def handle_update_design(data=None):
+        """Update a design from socket payload."""
+        if not data or not isinstance(data, dict):
+            raise Fail('Invalid payload')
+        design = get_or_fail(db, Design, data.get('id'), 'Design')
+
+        _apply_design_fields(design, data)
+        # What the dialog's Global Styles and Gradients panels hold is saved together with the rest — they do not
+        # touch the live system before. Absent (or null): not loaded in the dialog, so the stored ones stay.
+        if isinstance(data.get('global_styles'), dict):
+            _store_global_styles(design.id, data['global_styles'])
+        if isinstance(data.get('gradient_ids'), list):
+            _store_gradients(design.id, data['gradient_ids'])
+
         db.session.add(design)
         db.session.commit()
         _emit_designs()
@@ -202,12 +236,73 @@ def register_admin_designs_handlers(socketio, app, db):
         if design.isDefault:
             from application.admin.content import rerender
             rerender.schedule('design')          # content whose rendering uses the Design's palette
-            try:
-                from application.utils import reload_devices_on_all_screens
-                reload_devices_on_all_screens(socketio, db)
-            except Exception:
-                logger.exception('update_design: failed to reload screens')
+            _push_screens_if_active(design)
         return ok()
+
+    @socketio.on('displayhive:admin:cts:preview_design')
+    @admin_action('designs.edit', 'designs.create')
+    def handle_preview_design(data=None):
+        """What the screens would get for the Design in the dialog *as it is being edited*, saved or not.
+
+        data: the dialog's fields (see update_design) and the ``id`` when the design is already stored. The
+        stored rows it does not carry (global and container styles, gradients) are the saved ones. Nothing is
+        written: the values are applied to the loaded design and rolled back.
+        """
+        data = data if isinstance(data, dict) else {}
+        try:
+            if data.get('id'):
+                design = get_or_fail(db, Design, data.get('id'), 'Design')
+            else:
+                design = Design(name='', description='', html='', css='')
+            _apply_design_fields(design, data)
+            containers = _sample_containers(data) if data.get('sample_content_id') else None
+            return ok(
+                design=build_design_payload(
+                    db, design,
+                    global_styles=data['global_styles'] if isinstance(data.get('global_styles'), dict) else None,
+                    gradient_ids=data['gradient_ids'] if isinstance(data.get('gradient_ids'), list) else None,
+                ),
+                containers=containers,
+            )
+        finally:
+            db.session.rollback()
+
+    def _sample_containers(data):
+        """The containers of one of the instance's content elements, for the preview behind the design
+        (``sample_content_id``, in the ratio ``aspect_ratio``): what a screen of that ratio would show of it."""
+        from application.admin.content.scene import build_scene_containers
+        from application.admin.layouts.helper import resolve_layout_ratio
+        from application.models import ContentElement
+        from application.security.permissions import has_right
+        from application.socketio_handlers.auth import current_admin_user
+        from application.utils.aspect_ratio import BASE_RATIO, normalize_ratio
+        if not has_right(db, current_admin_user(), 'content.page'):
+            raise Fail('Permission denied')
+        try:
+            element = db.session.get(ContentElement, int(data.get('sample_content_id')))
+        except (TypeError, ValueError):
+            element = None
+        if element is None or element.contenttype is None or element.contenttype.layout is None:
+            raise Fail('That content has no layout to show')
+        ratio = resolve_layout_ratio(element.contenttype.layout, normalize_ratio(data.get('aspect_ratio')) or BASE_RATIO)
+        return build_scene_containers(element.contenttype, element.html or '', db=db, ratio=ratio)
+
+    @socketio.on('displayhive:admin:cts:get_design_preview_samples')
+    @admin_action('content.page')
+    def handle_get_design_preview_samples(data=None):
+        """The instance's content that the Design dialog's preview can show behind the design: those whose
+        content type has a layout. Needs the right to see content, like the Content page itself."""
+        from application.models import ContentElement, Contenttype
+        rows = db.session.execute(
+            db.select(ContentElement.id, ContentElement.title, ContentElement.active, Contenttype.name)
+            .join(Contenttype, ContentElement.contenttype_id == Contenttype.id)
+            .where(Contenttype.layout_id.is_not(None))
+            .order_by(ContentElement.title)
+            .limit(300)
+        ).all()
+        return ok(samples=[
+            {'id': row[0], 'title': row[1], 'active': bool(row[2]), 'contenttype': row[3]} for row in rows
+        ])
 
     @socketio.on('displayhive:admin:cts:delete_design')
     @admin_action('designs.delete')
@@ -225,11 +320,8 @@ def register_admin_designs_handlers(socketio, app, db):
         _emit_designs()
 
         if was_default:
-            try:
-                from application.utils import reload_devices_on_all_screens
-                reload_devices_on_all_screens(socketio, db)
-            except Exception:
-                logger.exception('delete_design: failed to reload screens')
+            from application.utils import push_content_list_to_all_screens
+            push_content_list_to_all_screens(socketio, app, db)
         return ok()
 
     # --- Per-container style overrides (scoped key/value store) ----------
@@ -372,36 +464,6 @@ def register_admin_designs_handlers(socketio, app, db):
             room=request.sid,
         )
 
-    @socketio.on('displayhive:admin:cts:set_design_gradients')
-    @admin_action('designs.edit')
-    def handle_set_design_gradients(data=None):
-        """Replace the full, ordered set of Gradients applied to one Design.
-
-        Payload: {design_id, gradient_ids: [id, ...]} — list order becomes
-        the background-image stacking order (first = frontmost layer).
-        """
-        from application.models import DesignGradient
-
-        if not data or not isinstance(data, dict):
-            raise Fail('Invalid payload')
-        design_id = data.get('design_id')
-        gradient_ids = data.get('gradient_ids')
-        if not design_id or not isinstance(gradient_ids, list):
-            raise Fail('Missing design_id or gradient_ids')
-
-        design = db.session.get(Design, int(design_id))
-        if not design:
-            raise Fail('Design not found')
-
-        design_id = int(design_id)
-        db.session.execute(db.delete(DesignGradient).where(DesignGradient.design_id == design_id))
-        for order, gradient_id in enumerate(gradient_ids):
-            db.session.add(DesignGradient(design_id=design_id, gradient_id=int(gradient_id), order=order))
-
-        db.session.commit()
-        _push_screens_if_active(design)
-        return ok()
-
     # --- Global style overrides (applies to every container) --------------
 
     @socketio.on('displayhive:admin:cts:get_design_global_styles')
@@ -430,47 +492,3 @@ def register_admin_designs_handlers(socketio, app, db):
             room=request.sid,
         )
 
-    @socketio.on('displayhive:admin:cts:save_design_global_styles')
-    @admin_action('designs.edit')
-    def save_design_global_styles(data=None):
-        """Upsert every (property, value) pair for a Design's global styles.
-
-        Payload: {design_id, styles: {property: value}}. An empty/blank
-        value deletes that property's row (the UI's "not set" option).
-        """
-        if not data or not isinstance(data, dict):
-            raise Fail('Invalid payload')
-        design_id = data.get('design_id')
-        styles = data.get('styles')
-        if not design_id or not isinstance(styles, dict):
-            raise Fail('Missing design_id or styles')
-
-        design = db.session.get(Design, int(design_id))
-        if not design:
-            raise Fail('Design not found')
-
-        design_id = int(design_id)
-
-        existing = {
-            row.property: row
-            for row in db.session.execute(
-                db.select(DesignGlobalStyle).where(DesignGlobalStyle.design_id == design_id)
-            ).scalars().all()
-        }
-
-        for prop, value in styles.items():
-            value = (value or '').strip()
-            row = existing.get(prop)
-            if not value:
-                if row:
-                    db.session.delete(row)
-                continue
-            if row:
-                row.value = value
-                db.session.add(row)
-            else:
-                db.session.add(DesignGlobalStyle(design_id=design_id, property=prop, value=value))
-
-        db.session.commit()
-        _push_screens_if_active(design)
-        return ok()

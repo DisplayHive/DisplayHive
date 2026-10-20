@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
 import type { DesignForm } from '../../types/designForm'
 import { useDefaultColors, colorRefFor } from '../../composables/designs/useDefaultColors'
 import { useSocket } from '../../composables/useSocket'
-import { useAck } from '../../composables/useAck'
 import { FONT_PROPERTIES, type FontProperty } from '../../utils/design/containerFontProperties'
 import DesignPanel from './DesignPanel.vue'
 import ColorPicker from '../ui/ColorPicker.vue'
@@ -15,13 +14,13 @@ import InputNumber from 'primevue/inputnumber'
 // Font styles applied to every container via `.dh-container`. A (property, value) pair per
 // Design, not keyed by container. Precedence: these global ones < per-container overrides
 // (Layout editor) < the Design's own hand-written CSS (see upd_content.py).
-// Loads its own values when it appears, and saves each change (debounced).
 const form = defineModel<DesignForm>('form', { required: true })
 const { resolveColorRef, colorDisplayLabel } = useDefaultColors(form)
 const { on, off, emit } = useSocket()
-const { request } = useAck()
 
-const globalStyles = ref<Record<string, string>>({})
+// The values live in the form (`form.global_styles`): they are saved with the design and shown in the live
+// preview, and nothing reaches the screens before that. Loaded from the stored ones when the panel appears.
+const getStyles = (): Record<string, string> => form.value.global_styles ?? {}
 
 // A stored value that no longer matches its property's current input type
 // (e.g. "xx-small" for font-size after it changed from a keyword dropdown to
@@ -35,39 +34,30 @@ const isValidForType = (type: FontProperty['type'], value: string): boolean => {
 }
 
 const handleGlobalStyles = (data: { design_id?: number; data?: Record<string, string> }) => {
-  if (!data || data.design_id !== form.value.id) return
+  // Only the first answer fills the form: a later one (another request for the same design) must not wipe an edit.
+  if (!data || data.design_id !== form.value.id || form.value.global_styles !== null) return
   const styles: Record<string, string> = { ...data.data }
   for (const p of FONT_PROPERTIES) {
     const v = styles[p.key]
     if (v && !isValidForType(p.type, v)) delete styles[p.key]
   }
-  globalStyles.value = styles
+  form.value.global_styles = styles
 }
 
 onMounted(() => {
   on('displayhive:admin:stc:design_global_styles', handleGlobalStyles)
-  if (form.value.id) emit('displayhive:admin:cts:get_design_global_styles', { design_id: form.value.id })
+  if (form.value.id && form.value.global_styles === null) {
+    emit('displayhive:admin:cts:get_design_global_styles', { design_id: form.value.id })
+  }
 })
-onUnmounted(() => {
-  off('displayhive:admin:stc:design_global_styles', handleGlobalStyles)
-  if (saveDebounce) clearTimeout(saveDebounce)
-})
+onUnmounted(() => off('displayhive:admin:stc:design_global_styles', handleGlobalStyles))
 
-const getValue = (prop: string): string => globalStyles.value[prop] ?? ''
-
-let saveDebounce: ReturnType<typeof setTimeout> | null = null
+const getValue = (prop: string): string => getStyles()[prop] ?? ''
 
 const setValue = (prop: string, value: string | undefined) => {
-  globalStyles.value = { ...globalStyles.value, [prop]: value || '' }
-
-  if (!form.value.id) return
-  if (saveDebounce) clearTimeout(saveDebounce)
-  const designId = form.value.id
-  saveDebounce = setTimeout(() => {
-    const styles: Record<string, string> = {}
-    for (const p of FONT_PROPERTIES) styles[p.key] = globalStyles.value[p.key] || ''
-    void request('displayhive:admin:cts:save_design_global_styles', { design_id: designId, styles }, { error: 'Could not save the global styles' })
-  }, 400)
+  // Not loaded yet: a change now would be lost to (or wipe) the stored values — wait for them.
+  if (form.value.global_styles === null) return
+  form.value.global_styles = { ...form.value.global_styles, [prop]: value || '' }
 }
 
 const getVhNumber = (prop: string): number | null => {

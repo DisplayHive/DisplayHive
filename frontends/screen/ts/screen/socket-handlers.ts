@@ -34,7 +34,7 @@ import type {
   UpdDeviceConfigMessage,
 } from "./types.js";
 import { setSocketEmitter } from "./container-manager.js";
-import { startSceneRotation, patchCurrentScene } from "./content-display.js";
+import { startSceneRotation, patchCurrentScene, rerenderCurrentScene } from "./content-display.js";
 import { applyServerTime, setClockEmitter, startClockTicker } from "./clock.js";
 import { startAdoptionFlow, hideAdoptionOverlay } from "./adopt.js";
 import { getDeviceKey, setDeviceKey, clearAdoptionToken } from "./storage";
@@ -159,6 +159,50 @@ function applyGlowState(cfg: DeviceConfig, prev: DeviceConfig | null): void {
     document.body.style.boxShadow = "";
     document.body.style.boxSizing = "";
   }
+}
+
+// The Design's HTML and CSS as last received (before the rotation adapts them), to apply them again when the rotation
+// changes (see reapplyForRotation).
+let lastDesignMarkup: { html?: string; css?: string } | null = null;
+
+/** Put the Design's HTML and CSS on the page, adapted to the rotation. */
+function applyDesignMarkup(html: unknown, css: unknown): void {
+  lastDesignMarkup = { html: typeof html === "string" ? html : undefined, css: typeof css === "string" ? css : undefined };
+  if (typeof html === "string") {
+    const backgroundEl = document.getElementById("design-background");
+    if (backgroundEl) {
+      backgroundEl.innerHTML = adaptHtml(html);
+      adaptMediaImages(backgroundEl);
+    }
+  }
+  if (typeof css === "string") {
+    const styleEl = document.getElementById("design-css");
+    if (styleEl) {
+      const adapted = adaptCss(css);
+      styleEl.textContent = adapted;
+      // The Backdrop image: swap in the right-sized rendition once it's confirmed to exist.
+      void adaptMediaCss(adapted).then((withRenditions) => {
+        if (withRenditions !== adapted && styleEl.textContent === adapted) styleEl.textContent = withRenditions;
+      });
+    }
+  }
+}
+
+/** The screen was turned (a new rotation arrived): everything adapted to the old one is adapted again, in place. */
+function reapplyForRotation(): void {
+  if (lastDesignMarkup) applyDesignMarkup(lastDesignMarkup.html, lastDesignMarkup.css);
+  rerenderCurrentScene();
+}
+
+// The Design HTML last applied (null: none yet). See needsReloadForDesignHtml.
+let appliedDesignHtml: string | null = null;
+
+/** Does this Design HTML change need a page reload (it has scripts, before or now)? Remembers *html* as applied. */
+export function needsReloadForDesignHtml(html: string): boolean {
+  const previous = appliedDesignHtml;
+  appliedDesignHtml = html;
+  if (previous === null || previous === html) return false;
+  return /<script\b/i.test(previous) || /<script\b/i.test(html);
 }
 
 type ConnectErrorKind = "device_inactive" | "invalid_key" | "refused" | "unknown";
@@ -330,9 +374,9 @@ export function setupSocketHandlers(socket: ScreenSocket): void {
     applyDebugState(cfg, prev);
     applyScreenName(cfg, prev);
     applyGlowState(cfg, prev);
-    // Normally already applied from storage at startup; the server reloads the
-    // page when it changes, so this only fixes up a stale/missing stored value.
-    setRotation(Number(cfg.rotation) || 0);
+    // Normally already applied from storage at startup; a change while the page runs turns the screen in place
+    // (the Design and the content, which were adapted to the old rotation, are adapted again).
+    if (setRotation(Number(cfg.rotation) || 0)) reapplyForRotation();
     setStatusIndicatorEnabled(cfg.statusindicator !== "no");
     setStatusIndicatorStyle(cfg.statusstyle === "icons" ? "icons" : "dot");
     setScheduledReload(cfg.reloadat, cfg.timezone);
@@ -404,24 +448,14 @@ export function setupSocketHandlers(socket: ScreenSocket): void {
         "Name",
         typeof design.name === "string" && design.name ? design.name : "—",
       );
-      if (typeof design.html === "string") {
-        const backgroundEl = document.getElementById("design-background");
-        if (backgroundEl) {
-          backgroundEl.innerHTML = adaptHtml(design.html);
-          adaptMediaImages(backgroundEl);
-        }
+      if (typeof design.html === "string" && needsReloadForDesignHtml(design.html)) {
+        // A Design change is applied in place, the page is not reloaded. Only HTML with scripts needs the reload:
+        // set through innerHTML, a script does not run, and an old one cannot be undone.
+        log("info", "socket.on(upd_content)", "The Design's HTML has scripts and changed: reloading the page");
+        window.location.reload();
+        return;
       }
-      if (typeof design.css === "string") {
-        const styleEl = document.getElementById("design-css");
-        if (styleEl) {
-          const adapted = adaptCss(design.css);
-          styleEl.textContent = adapted;
-          // The Backdrop image: swap in the right-sized rendition once it's confirmed to exist.
-          void adaptMediaCss(adapted).then((withRenditions) => {
-            if (withRenditions !== adapted && styleEl.textContent === adapted) styleEl.textContent = withRenditions;
-          });
-        }
-      }
+      applyDesignMarkup(design.html, design.css);
       applyIndicatorConfig(design.indicator);
       setTransitionConfig(design.transition);
       applyBackgroundEffect(design.background_effect || null).catch((err) => {

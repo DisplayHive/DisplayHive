@@ -58,7 +58,7 @@ const setImage = (url: string) => {
     >
       <div class="gradient-picker-row">
         <MultiSelect
-          :model-value="form.gradient_ids"
+          :model-value="form.gradient_ids ?? []"
           :options="grad.gradients"
           optionLabel="name"
           optionValue="id"

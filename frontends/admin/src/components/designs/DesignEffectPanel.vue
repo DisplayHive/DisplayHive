@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { DesignForm } from '../../types/designForm'
 import { useDefaultColors, colorRefFor, isColorRef } from '../../composables/designs/useDefaultColors'
 import {
@@ -124,14 +124,43 @@ const renderPreview = async () => {
   applyEffectAttributes(el, def, resolveSettingsRefs(form.value.background_effect_settings))
 }
 
+// The preview is drawn whenever it can be seen: when the panel appears (it may start open, or be on a section that
+// is shown later), when it is opened or scrolled into view, and on every change of the effect or its settings.
+// A canvas drawn while its box has no size (a hidden section, a collapsed panel) stays blank, so it is built again
+// as soon as the box gets a size.
+let sizeObserver: ResizeObserver | null = null
+let visible = false
+
+const rebuildPreview = () => {
+  previewEl.value?.replaceChildren()
+  nextTick(renderPreview)
+}
+
 watch(
-  () => [form.value.background_effect, form.value.background_effect_settings, collapsed.value] as const,
+  previewEl,
+  (el) => {
+    sizeObserver?.disconnect()
+    visible = false
+    if (!el) return
+    sizeObserver = new ResizeObserver((entries) => {
+      const shown = (entries[0]?.contentRect.width ?? 0) > 0
+      if (shown && !visible) rebuildPreview()
+      visible = shown
+    })
+    sizeObserver.observe(el)
+  },
+  { flush: 'post', immediate: true },
+)
+
+watch(
+  () => [form.value.background_effect, form.value.background_effect_settings] as const,
   () => {
-    if (collapsed.value) return
-    nextTick(renderPreview)
+    if (visible) nextTick(renderPreview)
   },
   { deep: true },
 )
+
+onBeforeUnmount(() => sizeObserver?.disconnect())
 </script>
 
 <template>

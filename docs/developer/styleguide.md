@@ -384,6 +384,17 @@ never the plain `header="..."` string prop. Width is the object-binding
   `cancel-tour` prop. Footers that don't fit (a lone Close, "Remove All"
   next to Close) stay plain `<Button>`s.
 
+### Large editor dialogs (the Design editor)
+
+`components/designs/DesignEditor.vue` is the one dialog laid out as three panes: a list of sections on the left, the
+section on screen in the middle, a live preview on the right (`display: grid`, a fixed `height: min(72vh, 860px)`, each
+pane scrolls on its own so the footer stays in view). Reuse that shape for a dialog that edits something with a visual
+result. Colors and borders come from the PrimeVue tokens (`--p-content-border-color`, `--p-highlight-background`,
+`--p-text-muted-color`, `--p-content-hover-background`), so the dark theme needs no extra rule; the preview stage is the
+one fixed-dark element (`#000`, it shows a screen). Below 1100px the list becomes a row on top and the preview moves
+under the section. The active list entry carries `aria-current`; panels inside the editor start open (`DesignPanel`
+asks the editor through `DESIGN_PANELS_OPEN`).
+
 ### Close button
 
 PrimeVue's Dialog close button is an unstyled default `<Button>` — no

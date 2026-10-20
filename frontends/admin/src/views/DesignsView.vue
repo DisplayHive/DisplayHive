@@ -3,14 +3,7 @@ import { ref, onMounted, onUnmounted, computed } from 'vue'
 import PageActions from '../components/ui/PageActions.vue'
 import DialogTitle from '../components/ui/DialogTitle.vue'
 import DialogFooter from '../components/ui/DialogFooter.vue'
-import DesignDefaultColorsPanel from '../components/designs/DesignDefaultColorsPanel.vue'
-import DesignAspectRatiosPanel from '../components/designs/DesignAspectRatiosPanel.vue'
-import DesignBackdropPanel from '../components/designs/DesignBackdropPanel.vue'
-import DesignIndicatorPanel from '../components/designs/DesignIndicatorPanel.vue'
-import DesignTransitionPanel from '../components/designs/DesignTransitionPanel.vue'
-import DesignEffectPanel from '../components/designs/DesignEffectPanel.vue'
-import DesignGlobalStylesPanel from '../components/designs/DesignGlobalStylesPanel.vue'
-import DesignCodePanel from '../components/designs/DesignCodePanel.vue'
+import DesignEditor from '../components/designs/DesignEditor.vue'
 import GradientDialogs from '../components/designs/GradientDialogs.vue'
 import { provideGradients } from '../composables/designs/useGradients'
 import { newColorId } from '../composables/designs/useDefaultColors'
@@ -20,6 +13,7 @@ import { useSocket } from '../composables/useSocket'
 import { useAck } from '../composables/useAck'
 import { useRightsStore } from '../stores/rights'
 import { blankDesignForm } from '../types/designForm'
+import { designFormPayload } from '../utils/design/designPayload'
 import type { Design, DefaultColor } from '../types/models'
 
 // PrimeVue components
@@ -27,7 +21,6 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
-import Textarea from 'primevue/textarea'
 import Dialog from 'primevue/dialog'
 import Card from 'primevue/card'
 import Tag from 'primevue/tag'
@@ -239,35 +232,7 @@ const saveDesign = async (keepOpen = false) => {
     ? 'displayhive:admin:cts:create_design'
     : 'displayhive:admin:cts:update_design'
 
-  const ack = await request(event, {
-    id: form.id,
-    name: form.name,
-    description: form.description,
-    html: form.html,
-    css: form.css,
-    background_color: form.background_color,
-    background_image_url: form.background_image_url,
-    background_repeat: form.background_repeat,
-    background_size: form.background_size,
-    background_opacity: form.background_opacity,
-    background_effect: form.background_effect,
-    background_effect_settings: form.background_effect
-      ? JSON.stringify(form.background_effect_settings)
-      : '',
-    default_colors: JSON.stringify(form.default_colors.filter((c) => c.name.trim() && c.hex.trim())),
-    aspect_ratios: JSON.stringify(form.aspect_ratios),
-    indicator_enabled: form.indicator_enabled,
-    indicator_color: form.indicator_color,
-    indicator_height: form.indicator_height,
-    indicator_direction: form.indicator_direction,
-    transition: form.transition,
-    transition_direction: form.transition_direction,
-    transition_duration_ms: form.transition_duration_ms,
-    transition_sequential: form.transition_sequential,
-    transition_unchanged: form.transition_unchanged,
-    transition_scope: form.transition_scope,
-    transition_stagger: form.transition_stagger,
-  }, { success: isNew.value ? 'Design created' : 'Design updated', error: 'Could not save the design' })
+  const ack = await request(event, designFormPayload(form), { success: isNew.value ? 'Design created' : 'Design updated', error: 'Could not save the design' })
   if (ack && !keepOpen) showEditDialog.value = false
 }
 
@@ -394,24 +359,7 @@ useOpenFromQuery(() => designs.value, openEditDialog, () => canEdit.value)
           Loading design HTML/CSS…
           <div v-if="loadingDesignError" class="tpl-loading-error">{{ loadingDesignError }}</div>
         </div>
-        <div class="field" data-tour="designs-name-fields">
-          <label for="design-name">Name</label>
-          <InputText id="design-name" v-model="editForm.name" class="w-full" />
-        </div>
-        <div class="field">
-          <label for="design-description">Description</label>
-          <Textarea id="design-description" v-model="editForm.description" rows="2" class="w-full" />
-        </div>
-        <template v-if="!isNew">
-          <DesignDefaultColorsPanel v-model:form="editForm" />
-          <DesignAspectRatiosPanel v-model:form="editForm" />
-          <DesignBackdropPanel v-model:form="editForm" />
-          <DesignIndicatorPanel v-model:form="editForm" />
-          <DesignTransitionPanel v-model:form="editForm" />
-          <DesignEffectPanel v-model:form="editForm" />
-          <DesignGlobalStylesPanel v-model:form="editForm" />
-        </template>
-        <DesignCodePanel v-model:form="editForm" />
+        <DesignEditor v-model:form="editForm" :is-new="isNew" />
       </div>
       <template #footer>
         <DialogFooter cancel-tour="designs-dialog-cancel" :show-update="!isNew" :disabled="loadingDesign" @cancel="closeDialog" @update="saveDesign(true)" @confirm="saveDesign()" />

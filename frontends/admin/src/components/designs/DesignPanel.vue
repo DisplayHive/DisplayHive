@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { inject, onBeforeMount } from 'vue'
 import Panel from 'primevue/panel'
+import { DESIGN_PANELS_OPEN } from './designEditorKeys'
 
 // One collapsible section of the Design dialog: a title with a short description, and the
 // whole header row clickable (PrimeVue's Panel only toggles from its small chevron).
@@ -17,6 +19,9 @@ withDefaults(
 )
 
 const collapsed = defineModel<boolean>('collapsed', { default: true })
+
+// In the Design editor (DesignEditor.vue) the section on screen shows its panels open; elsewhere they start closed.
+if (inject(DESIGN_PANELS_OPEN, false)) onBeforeMount(() => (collapsed.value = false))
 </script>
 
 <template>

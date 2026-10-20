@@ -8,7 +8,7 @@
  */
 
 import type { Scene } from "./types.js";
-import { renderScene, clearAllContainers, getSocketEmitter, playOutro } from "./container-manager.js";
+import { renderScene, clearAllContainers, forgetPainted, getSocketEmitter, playOutro } from "./container-manager.js";
 import { getTransitionConfig, transitionWanted } from "./transitions.js";
 import { log } from "./logger.js";
 import { setContentMissing } from "./status-indicator.js";
@@ -199,6 +199,14 @@ export function patchCurrentScene(sceneId: number, containerHtml: Record<string,
   if (sceneId === currentSceneId) {
     renderScene(scene, true); // an update of what is showing, not a scene change: no transition
   }
+}
+
+/** Paint the scene on screen again from scratch, without a transition (the screen was turned). */
+export function rerenderCurrentScene(): void {
+  const scene = scenes.find((s) => s.id === currentSceneId);
+  if (!scene) return;
+  forgetPainted();
+  renderScene(scene, true);
 }
 
 /**

@@ -30,7 +30,10 @@ export interface DesignForm {
   transition_unchanged: boolean
   transition_scope: 'container' | 'slide'
   transition_stagger: string
-  gradient_ids: number[]
+  /** The gradients the Design applies, in order; null until loaded (a save then leaves the stored ones alone). */
+  gradient_ids: number[] | null
+  /** The Global Styles panel's values ({css property: value}); null until loaded. Saved with the design. */
+  global_styles: Record<string, string> | null
 }
 
 export const blankDesignForm = (): DesignForm => ({
@@ -59,5 +62,6 @@ export const blankDesignForm = (): DesignForm => ({
   transition_unchanged: false,
   transition_scope: 'container',
   transition_stagger: '',
-  gradient_ids: [],
+  gradient_ids: null,
+  global_styles: null,
 })

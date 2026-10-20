@@ -115,4 +115,27 @@ describe("transitions in the container manager", () => {
     expect(element.innerHTML).toBe("<p>fresh</p>");
     expect(finishAnimations.length).toBe(started); // no second animation
   });
+
+  it("paints everything again, adapted to the new rotation, when a turned screen forgets what it painted", async () => {
+    const { setRotation } = await import("./rotation");
+    const { forgetPainted } = await import("./container-manager");
+    const withCss = (html: string, css: string): Scene => {
+      const s = scene(1, { a: html });
+      (s.containers.a as { css?: string }).css = css;
+      return s;
+    };
+    setRotation(0);
+    renderScene(withCss("<p>one</p>", ".x { width: 10vh }"));
+    expect(document.getElementById("content-type-css-a")?.textContent).toBe(".x { width: 10vh }");
+
+    expect(setRotation(90)).toBe(true);        // the screen was turned
+    renderScene(withCss("<p>one</p>", ".x { width: 10vh }"), true);
+    expect(document.getElementById("content-type-css-a")?.textContent).toBe(".x { width: 10vh }"); // unchanged: not painted again
+
+    forgetPainted();
+    renderScene(withCss("<p>one</p>", ".x { width: 10vh }"), true);
+    expect(document.getElementById("content-type-css-a")?.textContent).toBe(".x { width: 10vw }");
+    expect(setRotation(90)).toBe(false);       // nothing changed the second time
+    setRotation(0);
+  });
 });

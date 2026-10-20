@@ -9,6 +9,12 @@ they are called out under **Breaking changes**.
 
 ### Added
 
+- **Design editor with a live preview:** the Design dialog now has sections on the left (Basics, Look, Motion, Code),
+  the section in the middle and a live preview on the right that shows the design as edited, saved or not, behind a
+  made-up sample slide (not taken from your screens) or, from a drop-down, one of the instance's content elements shown
+  with its layout, in a ratio of your choice. New socket events `displayhive:admin:cts:preview_design` (needs a Design
+  right) and `get_design_preview_samples` (needs the right to see content). The tour walks through the sections.
+
 - **Transitions between scenes:** a Design can animate how a container's content changes when the next scene
   starts, with 27 effects in three classes (light: fade, slide, push, bounce, cover, reveal, parallax, stack, zoom,
   rotate, hinge, skew; medium: wipe, diagonal, split, circle, corner circle, diamond, box; heavy, marked with a
@@ -20,6 +26,14 @@ they are called out under **Breaking changes**.
 
 ### Changed
 
+- **Screens are updated, not reloaded:** saving the active Design, changing a container's design in the Layout editor,
+  editing a gradient it uses, deleting it, and changing a screen's rotation or aspect ratio now update the screens in
+  place (they get the new content snapshot and device config, a turned screen adapts its Design and content again).
+  The reload that remains is for a change of Design HTML that has scripts, and the explicit Reload buttons.
+- **Design dialog: nothing is stored before Save.** The Global Styles and the gradients applied to a design used to be
+  saved (and pushed to the live screens) with every change in the dialog; they are now part of Update/Save like every
+  other field, and the live preview shows them before that. The socket events `save_design_global_styles` and
+  `set_design_gradients` are gone; `update_design` takes `global_styles` and `gradient_ids`.
 - **iFrame field:** only absolute `http(s)` addresses of other sites; DisplayHive's own address (`PUBLIC_URL`),
   loopback addresses and relative paths are refused, and the frame is sandboxed and sends no referrer.
 - **Session expiry warning:** five minutes before a login ends, the admin shows a countdown with **Extend session**
