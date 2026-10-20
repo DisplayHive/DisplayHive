@@ -9,6 +9,9 @@ they are called out under **Breaking changes**.
 
 ### Added
 
+- **A clearer Settings page:** a list of sections at the left (General, Time & screens, Icons, Sign-in, Security) and
+  the open one next to it, like the Design editor, instead of one long column of cards. The open section is in the
+  address (`/settings?section=icons`). The list is a shared component (`SectionNav`), also used by the Design editor.
 - **The admin works better on a phone:** the top bar is two short rows with icons instead of four tall ones, the menu
   opens over the page with its groups unfolding inside it, the long security warning starts folded, the page header
   is compact, filter rows wrap instead of widening the page (Screens, Settings and Logger no longer scroll sideways),

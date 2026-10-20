@@ -120,7 +120,7 @@ test('a screen reports a line: shown live, stored, filterable', async ({ page, b
 })
 
 test('the status dot: hidden when well, red when disconnected, yellow without content, switchable', async ({ page, browser, backendUrl }) => {
-  await adminPage(page, backendUrl, '/settings')
+  await adminPage(page, backendUrl, '/settings?section=screens')
   await expect(page.locator('[data-tour="settings-screenlog-fields"]')).toBeVisible({ timeout: 10_000 })
   const { screenPage, ...rest } = await connectScreen(page, browser, backendUrl)
   const dot = screenPage.locator('#status-indicator')
@@ -161,7 +161,7 @@ test('the status dot: hidden when well, red when disconnected, yellow without co
 })
 
 test('retention settings are saved and validated', async ({ page, backendUrl }) => {
-  await adminPage(page, backendUrl, '/settings')
+  await adminPage(page, backendUrl, '/settings?section=screens')
   await expect(page.locator('[data-tour="settings-screenlog-fields"]')).toBeVisible({ timeout: 10_000 })
 
   const bad = await emitAck(page, 'displayhive:admin:cts:set_system_settings', { settings: { screen_log_max_rows: '5' } })

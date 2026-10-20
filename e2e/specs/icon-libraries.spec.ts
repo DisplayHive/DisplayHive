@@ -18,7 +18,7 @@ async function gotoSettings(page: Page, backendUrl: string) {
   await page.addInitScript((url: string) => {
     ;(window as any).__DISPLAYHIVE_TEST_BACKEND_URL__ = url
   }, backendUrl)
-  await page.goto(`${adminUrl}/settings`)
+  await page.goto(`${adminUrl}/settings?section=icons`)
   await expect(page.getByTestId('icon-lib-table')).toBeVisible({ timeout: 15_000 })
 }
 

@@ -384,6 +384,15 @@ never the plain `header="..."` string prop. Width is the object-binding
   `cancel-tour` prop. Footers that don't fit (a lone Close, "Remove All"
   next to Close) stay plain `<Button>`s.
 
+### Pages and dialogs with sections (`SectionNav`)
+
+`components/ui/SectionNav.vue` is the list of sections at the left of the Design editor and the Settings page: an icon,
+a name and a hint each, the open one marked (`aria-current`). It takes `v-model` (the open id), `sections`, and
+`tour-prefix` / `test-prefix` for `data-tour` / `data-testid` on every entry. The parent lays it out and turns it into a
+row on a narrow screen (`flex-direction: row` on its root, `:deep(.section-nav-hint)` hidden). A page keeps the open
+section in its address (`?section=`, `router.replace`, see `SettingsView.vue`) so links, reloads and the tour can name it;
+a tour step that needs a section opens it itself with a `before()` hook that clicks the entry.
+
 ### Large editor dialogs (the Design editor)
 
 `components/designs/DesignEditor.vue` is the one dialog laid out as three panes: a list of sections on the left, the

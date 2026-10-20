@@ -1,7 +1,10 @@
 # Settings
 
 The **Settings** page (`/settings`) covers instance-wide options that don't belong to a more specific
-page. Each card saves on its own.
+page. A list of sections stands at the left — **General** (Dashboard, content editor), **Time & screens**,
+**Icons**, **Sign-in** (only with the right to manage login providers) and **Security** — and the open section next
+to it; on a narrow screen the list becomes a row on top. The open section is in the address
+(`/settings?section=icons`), so a link can point at it. Each card saves on its own.
 
 ## Admin settings (Settings page)
 

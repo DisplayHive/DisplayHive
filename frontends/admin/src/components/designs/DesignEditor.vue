@@ -11,6 +11,7 @@ import DesignEffectPanel from './DesignEffectPanel.vue'
 import DesignGlobalStylesPanel from './DesignGlobalStylesPanel.vue'
 import DesignCodePanel from './DesignCodePanel.vue'
 import DesignPreviewPane from './DesignPreviewPane.vue'
+import SectionNav from '../ui/SectionNav.vue'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 
@@ -28,10 +29,9 @@ const SECTIONS = [
   { id: 'motion', label: 'Motion', icon: 'pi pi-play', hint: 'Indicator, transition', needsSaved: true },
   { id: 'code', label: 'Code', icon: 'pi pi-code', hint: 'HTML and CSS', needsSaved: false },
 ] as const
-type SectionId = (typeof SECTIONS)[number]['id']
 
 const sections = computed(() => SECTIONS.filter((s) => !s.needsSaved || !props.isNew))
-const active = ref<SectionId>('basics')
+const active = ref<string>('basics')
 // A section that disappears (the design is new) hands over to Basics.
 watch(sections, (list) => {
   if (!list.some((s) => s.id === active.value)) active.value = 'basics'
@@ -40,25 +40,15 @@ watch(sections, (list) => {
 
 <template>
   <div class="design-editor" data-testid="design-editor">
-    <nav class="design-editor-nav" aria-label="Design sections" data-tour="designs-nav">
-      <button
-        v-for="section in sections"
-        :key="section.id"
-        type="button"
-        class="design-editor-nav-item"
-        :class="{ active: active === section.id }"
-        :data-tour="`designs-nav-${section.id}`"
-        :data-testid="`design-section-${section.id}`"
-        :aria-current="active === section.id ? 'true' : undefined"
-        @click="active = section.id"
-      >
-        <i :class="section.icon" aria-hidden="true"></i>
-        <span class="design-editor-nav-text">
-          <span class="design-editor-nav-label">{{ section.label }}</span>
-          <small class="design-editor-nav-hint">{{ section.hint }}</small>
-        </span>
-      </button>
-    </nav>
+    <SectionNav
+      v-model="active"
+      class="design-editor-nav"
+      :sections="sections"
+      label="Design sections"
+      tour-prefix="designs-nav"
+      test-prefix="design-section"
+      data-tour="designs-nav"
+    />
 
     <div class="design-editor-main">
       <!-- All sections stay mounted: panels load and save their own data, and switching must not lose a half-edit. -->
@@ -108,59 +98,6 @@ watch(sections, (list) => {
   min-height: 24rem;
 }
 
-.design-editor-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  overflow-y: auto;
-}
-
-.design-editor-nav-item {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--p-text-color, inherit);
-  text-align: left;
-  cursor: pointer;
-}
-
-.design-editor-nav-item:hover {
-  background: var(--p-content-hover-background, rgba(127, 127, 127, 0.12));
-}
-
-.design-editor-nav-item.active {
-  background: var(--p-highlight-background, rgba(59, 130, 246, 0.15));
-  color: var(--p-highlight-color, inherit);
-  border-color: var(--p-content-border-color, transparent);
-}
-
-.design-editor-nav-item:focus-visible {
-  outline: 2px solid var(--p-primary-color, #3b82f6);
-  outline-offset: 1px;
-}
-
-.design-editor-nav-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.design-editor-nav-label {
-  font-weight: 600;
-}
-
-.design-editor-nav-hint {
-  color: var(--p-text-muted-color, #666);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .design-editor-main {
   min-width: 0;
   overflow-y: auto;
@@ -192,12 +129,12 @@ watch(sections, (list) => {
     overflow-y: visible;
   }
 
-  .design-editor-nav-item {
+  .design-editor-nav :deep(.section-nav-item) {
     width: auto;
     flex: 0 0 auto;
   }
 
-  .design-editor-nav-hint {
+  .design-editor-nav :deep(.section-nav-hint) {
     display: none;
   }
 
