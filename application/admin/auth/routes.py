@@ -87,8 +87,6 @@ def require_http_right(app, right_key):
 def register_auth_routes(app, db):
     """Register the login and session-check HTTP routes."""
     from application.models import AdminUser, AdminUserLogin, AdminUserPasskey
-    from datetime import datetime, timezone
-
     # Self-service preference keys settable via PATCH /admin/api/auth/me/preferences.
     # Same allowlist convention as ALLOWED_SETTING_KEYS in the admin Settings
     # socket handlers: an explicit set, not "anything the client sends".

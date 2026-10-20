@@ -16,7 +16,8 @@ from application.plugins.handlers import FieldHandler, RenderContext
 
 
 SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-popups allow-presentation'
-_LOOPBACK = ('localhost', '127.0.0.1', '::1', '0.0.0.0')
+# Addresses to refuse (the page's own origin), not a bind.
+_LOOPBACK = ('localhost', '127.0.0.1', '::1', '0.0.0.0')  # nosec B104
 
 
 def _is_own_origin(parsed) -> bool:

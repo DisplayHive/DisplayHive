@@ -195,8 +195,9 @@ def _reset_postgres_sequences(db):
         ('content_element', 'id'), ('media', 'id'), ('device', 'id'),
     ]
     for table, col in sequences:
+        # Table and column come from the fixed list above, never from the file being imported.
         db.session.execute(db.text(
-            f"SELECT setval(pg_get_serial_sequence('{table}', '{col}'), "
+            f"SELECT setval(pg_get_serial_sequence('{table}', '{col}'), "  # nosec B608
             f"COALESCE(MAX({col}), 1), MAX({col}) IS NOT NULL) FROM {table}"
         ))
 

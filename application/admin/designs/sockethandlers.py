@@ -14,7 +14,7 @@ def register_admin_designs_handlers(socketio, app, db):
     a separate concern — see application/admin/layouts.
     """
     from application.admin.designs.helper import (
-        build_design_payload, emit_designs_update, upsert_container_styles,
+        build_design_payload, emit_designs_update,
         clean_indicator_color, clean_indicator_height, clean_indicator_direction,
         clean_transition, clean_transition_direction, clean_transition_duration, clean_transition_scope, clean_transition_stagger, clean_style_pair, TRANSITION_DEFAULT_DURATION_MS,
     )

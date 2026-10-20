@@ -7,6 +7,11 @@ import { getNow } from './clock';
  * starts the uptime timers shown in the panel.
  */
 
+/** Text for an `innerHTML` string: titles, names and values come from content and Designs, not from this page. */
+function esc(value: unknown): string {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+}
+
 function ready(fn: () => void): void {
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", fn);
@@ -60,21 +65,21 @@ export function initDebugPanel(): void {
         root.appendChild(wrapper);
       }
       const wrapperEl = wrapper as HTMLElement;
-      wrapperEl.innerHTML = `<h4>${section}</h4>`;
+      wrapperEl.innerHTML = `<h4>${esc(section)}</h4>`;
       Object.keys(sec).forEach((group) => {
         const groupObj = sec[group];
         const title = document.createElement("div");
         title.className = "debug-group-title";
-        title.innerHTML = ` <div class="debug-item"><span class="debug-label"><strong>${group}</strong></span></div>`;
+        title.innerHTML = ` <div class="debug-item"><span class="debug-label"><strong>${esc(group)}</strong></span></div>`;
         wrapperEl.appendChild(title);
         Object.keys(groupObj).forEach((k) => {
           const v = groupObj[k];
           const item = document.createElement("div");
           item.className = "debug-container-entry";
           if (k === "_value")
-            item.innerHTML = `<span class="debug-container-value">${String(v)}</span>`;
+            item.innerHTML = `<span class="debug-container-value">${esc(v)}</span>`;
           else
-            item.innerHTML = `   <div class="debug-item"><span class="debug-label">${k}</span><span class="debug-value">${String(v)}</span></div>`;
+            item.innerHTML = `   <div class="debug-item"><span class="debug-label">${esc(k)}</span><span class="debug-value">${esc(v)}</span></div>`;
           wrapperEl.appendChild(item);
         });
       });
@@ -114,7 +119,7 @@ export function initDebugPanel(): void {
         root.appendChild(wrapper);
       }
       const wrapperEl = wrapper as HTMLElement;
-      wrapperEl.innerHTML = `<h4>Playlist: ${containerName} <span class="debug-playlist-count">(${items.length})</span></h4>`;
+      wrapperEl.innerHTML = `<h4>Playlist: ${esc(containerName)} <span class="debug-playlist-count">(${items.length})</span></h4>`;
 
       const controls = document.createElement("div");
       controls.className = "debug-playlist-controls";
@@ -154,8 +159,8 @@ export function initDebugPanel(): void {
 
         const label = item.title || `#${item.id}`;
         row.innerHTML =
-          `<span class="debug-playlist-title">${label}</span>` +
-          `<span class="debug-playlist-duration">${item.duration}s</span>`;
+          `<span class="debug-playlist-title">${esc(label)}</span>` +
+          `<span class="debug-playlist-duration">${esc(item.duration)}s</span>`;
         row.style.cursor = "pointer";
         row.title = "Click to jump to this item";
         row.addEventListener("click", () => {
@@ -192,14 +197,14 @@ export function initDebugPanel(): void {
         root.appendChild(wrapper);
       }
       const wrapperEl = wrapper as HTMLElement;
-      wrapperEl.innerHTML = `<h4>Layout: ${sceneTitle} <span class="debug-playlist-count">(${containers.length} container${containers.length === 1 ? "" : "s"})</span></h4>`;
+      wrapperEl.innerHTML = `<h4>Layout: ${esc(sceneTitle)} <span class="debug-playlist-count">(${containers.length} container${containers.length === 1 ? "" : "s"})</span></h4>`;
 
       containers.forEach((c) => {
         const row = document.createElement("div");
         row.className = "debug-container-entry";
         row.innerHTML =
           `<div class="debug-item">` +
-          `<span class="debug-label">${c.name} <span class="debug-playlist-count">#${c.id}</span></span>` +
+          `<span class="debug-label">${esc(c.name)} <span class="debug-playlist-count">#${esc(c.id)}</span></span>` +
           `<span class="debug-value">${c.top.toFixed(1)}vh, ${c.left.toFixed(1)}vw — ${c.width.toFixed(1)}×${c.height.toFixed(1)} — ${c.hasContent ? "content" : "empty"}</span>` +
           `</div>`;
         wrapperEl.appendChild(row);

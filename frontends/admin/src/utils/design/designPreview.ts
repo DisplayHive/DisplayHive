@@ -78,7 +78,12 @@ function buildEffectFragment(effect: DesignPreviewPayload['background_effect'] |
 /** Strip hardcoded width/height off the SVG root so it scales to its wrapper,
  * and force a configured color (already a literal CSS color) onto it —
  * mirrors icon-resolver.ts's styleSvg on the screen client. */
+// A plain CSS colour only: a value with quotes or angle brackets would put markup into the SVG (the colour comes from
+// content, not from the admin page). Anything else is ignored and the icon keeps its own colours.
+const SAFE_COLOR = /^(#[0-9a-f]{3,8}|[a-z]{3,30}|(?:rgb|rgba|hsl|hsla)\([0-9a-z.,%\s/-]{1,60}\))$/i
+
 function styleIconSvg(svg: string, color: string | null): string {
+  if (color && !SAFE_COLOR.test(color.trim())) color = null
   return svg.replace(/<svg\b([^>]*)>/i, (_match, rawAttrs: string) => {
     let attrs = rawAttrs.replace(/\s+(width|height)="[^"]*"/gi, '')
     let style = 'height:100%;width:auto;display:block;'

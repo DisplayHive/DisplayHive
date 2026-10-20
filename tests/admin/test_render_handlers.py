@@ -167,3 +167,13 @@ def test_iframe_refuses_the_own_origin_and_is_sandboxed(flask_app, db_session, a
         assert _render_field('iframe', {'f': url}) == '', url
     other = _render_field('iframe', {'f': 'https://signage.example.org.evil.test/x'})
     assert 'sandbox="allow-scripts allow-same-origin' in other and 'referrerpolicy="no-referrer"' in other
+
+
+def test_an_icon_colour_can_only_be_a_plain_css_colour(flask_app, db_session, app_ctx):
+    """The colour is put into the SVG's style and fill by the screen: quotes or brackets would inject markup there."""
+    for good in ('#336699', '#fff', 'red', 'rgb(10, 20, 30)', 'hsla(120, 50%, 50%, 0.5)'):
+        assert f'data-dh-icon-color="{good}"' in _render_field('icon', {'f': 'lib/name', 'f__color': good}, db=None), good
+    for bad in ('x" onload="alert(1)', 'red;background:url(//evil)', '<svg/onload=alert(1)>', 'url(//evil)', 'expression(1)', '#12'):
+        html = _render_field('icon', {'f': 'lib/name', 'f__color': bad}, db=None)
+        assert 'data-dh-icon-color' not in html and 'onload' not in html and 'evil' not in html, bad
+

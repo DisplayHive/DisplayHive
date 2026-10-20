@@ -6,9 +6,20 @@ and tested on its own.
 
 import json
 import logging
+import re
 from html import escape as _html_escape
 
 logger = logging.getLogger(__name__)
+
+# A track colour comes from the Pretalx server and goes into a `style` attribute: only a plain CSS colour is let through
+# (a `;` in it would add properties of its own).
+_CSS_COLOR = re.compile(r'^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,30}|(?:rgb|rgba|hsl|hsla)\([0-9a-zA-Z.,%\s/-]{1,60}\))$')
+
+
+def _css_color(value) -> str:
+    """*value*, escaped, if it is a plain CSS colour, else ''."""
+    value = str(value or '').strip()
+    return _html_escape(value) if _CSS_COLOR.match(value) else ''
 
 
 def _parse_eod(eod_str: str):
@@ -195,7 +206,7 @@ def _render_pretalx_tracklist(data: dict, columns_config: str, layout: str, excl
         for col, _ in columns:
             val = str(track.get(col, '') or '')
             if col == 'color':
-                cells.append(f'<td class="pt-color" style="--pt-color:{_html_escape(val)};"></td>')
+                cells.append(f'<td class="pt-color" style="--pt-color:{_css_color(val)};"></td>')
                 cells.append('<td class="pretalx_spacer"></td>')
             else:
                 cells.append(f'<td class="pt-{_html_escape(col)}">{_html_escape(val)}</td>')
@@ -234,7 +245,7 @@ def _build_talk_table(talks, visible_columns, author_mode, date_fmt, tracks_by_c
         for k, _ in visible_columns:
             val = _extract_talk_value(talk, k, date_fmt=date_fmt)
             if k == 'color' or (k == 'track' and tracks_by_color):
-                color = _html_escape(val if k == 'color' else _extract_talk_value(talk, 'color'))
+                color = _css_color(val if k == 'color' else _extract_talk_value(talk, 'color'))
                 extra = ' rowspan="2"' if author_mode else ''
                 cells_html.append(
                     f'<td class="pt-color"{extra} style="--pt-color:{color};"></td>'

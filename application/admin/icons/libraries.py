@@ -205,7 +205,8 @@ def sanitize_svg(data: bytes):
     if b'<!DOCTYPE' in data.upper() or b'<!ENTITY' in data.upper():
         return None
     try:
-        root = ET.fromstring(data)
+        # DOCTYPE and ENTITY are refused above: there is no entity expansion to guard against.
+        root = ET.fromstring(data)  # nosec B314
     except (ET.ParseError, ValueError):
         return None
     ns, name = _local(root.tag)

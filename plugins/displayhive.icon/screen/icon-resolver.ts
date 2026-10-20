@@ -16,7 +16,12 @@ import { loadIcon } from './icon-libraries.js';
  * root covers them; libraries that hardcode `fill`/`stroke` on the root are
  * overridden too (a `none` value is kept, so outline icons stay outlines).
  */
+// A plain CSS colour only: a value with quotes or angle brackets would put markup into the SVG (the colour comes from
+// content the screen does not control). Anything else is ignored and the icon keeps its own colours.
+const SAFE_COLOR = /^(#[0-9a-f]{3,8}|[a-z]{3,30}|(?:rgb|rgba|hsl|hsla)\([0-9a-z.,%\s/-]{1,60}\))$/i;
+
 function styleSvg(svg: string, color: string | null): string {
+  if (color && !SAFE_COLOR.test(color.trim())) color = null;
   return svg.replace(/<svg\b([^>]*)>/i, (_match, rawAttrs: string) => {
     let attrs = rawAttrs.replace(/\s+(width|height)="[^"]*"/gi, '');
     let style = 'height:100%;width:auto;display:block;';

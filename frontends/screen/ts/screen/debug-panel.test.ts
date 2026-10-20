@@ -27,3 +27,21 @@ describe("the debug panel's list of missing media", () => {
     expect(document.getElementById("debug-missing-media")).toBeNull();
   });
 });
+
+describe("the debug panel shows titles and values as text", () => {
+  it("does not turn markup in a content title, container name or value into elements (it would run on the screen)", async () => {
+    document.body.innerHTML = '<div id="debug-panel"><div id="debug-containers"></div></div>';
+    (globalThis as { __GIT_COMMIT__?: string }).__GIT_COMMIT__ = "test";
+    const { initDebugPanel } = await import("./debug-panel");
+    initDebugPanel();
+    const evil = '<img src=x onerror="window.__pwned = 1">';
+    const panel = window.debugPanel!;
+    panel.pushPlaylist!(evil, [{ id: 1, title: evil, duration: 5 }], 1);
+    panel.pushLayout!(evil, [{ id: evil, name: evil, top: 0, left: 0, width: 1, height: 1, hasContent: true }]);
+    panel.push!(evil, evil, evil, evil);
+    const root = document.getElementById("debug-containers")!;
+    expect(root.querySelector("img")).toBeNull();
+    expect(root.textContent).toContain(evil);
+    expect((window as { __pwned?: number }).__pwned).toBeUndefined();
+  });
+});

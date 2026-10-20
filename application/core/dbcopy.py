@@ -58,8 +58,9 @@ def _reset_sequence(conn, table: sa.Table) -> None:
         return
     quote = conn.dialect.identifier_preparer.quote
     name, column = quote(table.name), quote(pk[0].name)
+    # The names come from the schema (metadata or the reflected database), quoted by the dialect.
     conn.execute(sa.text(
-        f"SELECT setval(pg_get_serial_sequence('{name}', '{pk[0].name}'), "
+        f"SELECT setval(pg_get_serial_sequence('{name}', '{pk[0].name}'), "  # nosec B608
         f"COALESCE(MAX({column}), 1), MAX({column}) IS NOT NULL) FROM {name}"
     ))
 

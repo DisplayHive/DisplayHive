@@ -238,7 +238,8 @@ def _has_rows(db, tables: tuple) -> bool:
     try:
         existing = set(inspect(db.session.connection()).get_table_names())
         for name in tables:
-            if name in existing and db.session.execute(text(f'SELECT 1 FROM "{name}" LIMIT 1')).first() is not None:
+            # `name` is a table name the manifest validator accepted (a plain identifier).
+            if name in existing and db.session.execute(text(f'SELECT 1 FROM "{name}" LIMIT 1')).first() is not None:  # nosec B608
                 return True
     except SQLAlchemyError:
         db.session.rollback()
@@ -306,7 +307,6 @@ def reconcile(db, installed_dir: Optional[Path] = None, host_version: str = '', 
 
 def set_enabled(db, plugin_id: str, enabled: bool, installed_dir: Optional[Path] = None, host_version: str = '') -> list:
     """Switch a plugin on or off, effective at once. Returns the problems ``reconcile`` found."""
-    from datetime import datetime, timezone
     from application.models import Plugin
     found = discover(installed_dir)
     if plugin_id not in found:

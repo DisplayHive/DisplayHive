@@ -6,6 +6,7 @@ in DATA_DIR/icons), so it emits a placeholder that the screen turns into markup 
 
 import json
 import logging
+import re
 from html import escape as _html_escape
 
 from markupsafe import Markup
@@ -13,6 +14,17 @@ from markupsafe import Markup
 from application.plugins.handlers import FieldHandler, RenderContext
 
 logger = logging.getLogger(__name__)
+
+# A colour the screen may put into the SVG's `style`/`fill`/`stroke`: a hex colour, a colour name or a functional colour
+# (rgb(), hsl() …). Anything else (quotes, semicolons, angle brackets: a way to inject markup or event handlers into the
+# icon) is dropped, and the icon keeps its own colours.
+_SAFE_COLOR = re.compile(r'^(#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,30}|(?:rgb|rgba|hsl|hsla)\([0-9a-zA-Z.,%\s/-]{1,60}\))$')
+
+
+def safe_icon_color(value) -> str:
+    """*value* if it is a plain CSS colour, else ''."""
+    value = str(value or '').strip()
+    return value if _SAFE_COLOR.match(value) else ''
 
 
 def resolve_icon_color(raw, db=None) -> str:
@@ -29,14 +41,14 @@ def resolve_icon_color(raw, db=None) -> str:
     if not raw:
         return ''
     if not raw.startswith('@default:'):
-        return raw
+        return safe_icon_color(raw)
     if db is None:
         return ''
     try:
         from application.utils.design import get_default_design
         from application.admin.designs.helper import resolve_default_color
         design = get_default_design(db)
-        return resolve_default_color(design, raw) if design is not None else ''
+        return safe_icon_color(resolve_default_color(design, raw)) if design is not None else ''
     except Exception:
         logger.debug('resolve_icon_color: failed to resolve %r', raw, exc_info=True)
         return ''

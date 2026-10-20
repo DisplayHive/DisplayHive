@@ -63,6 +63,12 @@ they are called out under **Breaking changes**.
 
 ### Fixed
 
+- **Security: markup injection through an icon colour.** The colour of an Icon field is put into the icon's SVG by the
+  screen; a value with quotes or brackets could add an event handler there. Only plain CSS colours (hex, names,
+  `rgb()`/`hsl()`) are accepted now, on the server, on the screen and in the admin preview.
+- **Security: the screen's debug panel showed titles and names as markup.** A content title, container name or design
+  name with HTML in it ran on the screen page (the panel is in the page even when it is hidden). They are shown as text.
+- **Security: a Pretalx track colour could add CSS properties** to the table; only plain CSS colours are used.
 - **"Last seen" of a screen was wrong on servers that do not run in UTC.** Disconnecting a screen wrote the server's local time into
   `Screen.lastseen`, everything else (and the display of it) reads UTC; the Telegram alert text now says its time in UTC.
   All code now takes its time from `application/core/timeutil.py` (`utcnow()`, `utcnow_naive()`), and a test fails on

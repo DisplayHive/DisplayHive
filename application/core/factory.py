@@ -180,7 +180,7 @@ def run_dev(app: Flask, socketio: SocketIO) -> None:
 
     socketio.run(
         app,
-        host='0.0.0.0',
+        host='0.0.0.0',  # nosec B104
         port=port,
         debug=debug_mode,
         use_reloader=False,  # reloader forks the process, incompatible with worker-per-port isolation
