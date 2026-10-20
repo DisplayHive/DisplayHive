@@ -9,6 +9,11 @@ they are called out under **Breaking changes**.
 
 ### Added
 
+- **Missing media in the screen's debug panel:** the panel lists every picture, video, audio file or stylesheet image
+  that could not be loaded, with the name of the content (and container) that asked for it; the status indicator's
+  `mim` tooltip and the screen log name them too. A missing smaller copy of an image is no longer reported as missing
+  media (the original is used) — and a screen that finds one missing tells the server, which renders it again in the
+  background (once per file per hour) and tells the screen to use it.
 - **Design editor with a live preview:** the Design dialog now has sections on the left (Basics, Look, Motion, Code),
   the section in the middle and a live preview on the right that shows the design as edited, saved or not, behind a
   made-up sample slide (not taken from your screens) or, from a drop-down, one of the instance's content elements shown

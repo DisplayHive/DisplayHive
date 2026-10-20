@@ -206,9 +206,51 @@ export function initDebugPanel(): void {
       });
     }
 
+    /** The media that could not be loaded, each with the content (and container) that asked for it. */
+    function pushMissingMedia(items: Array<{ url: string; content: string; container: string }>): void {
+      const root = document.getElementById("debug-containers");
+      if (!root) return;
+      const sectionId = "debug-missing-media";
+      let wrapper = document.getElementById(sectionId);
+      if (items.length === 0) {
+        wrapper?.remove();
+        return;
+      }
+      if (!wrapper) {
+        wrapper = document.createElement("div");
+        wrapper.id = sectionId;
+        wrapper.className = "debug-section debug-section-missing-media";
+        root.prepend(wrapper); // at the top: it is what someone looking at the panel wants to know first
+      }
+      wrapper.replaceChildren();
+      const title = document.createElement("h4");
+      title.textContent = "Missing media ";
+      const count = document.createElement("span");
+      count.className = "debug-playlist-count";
+      count.textContent = `(${items.length})`;
+      title.appendChild(count);
+      wrapper.appendChild(title);
+      for (const item of items) {
+        const row = document.createElement("div");
+        row.className = "debug-container-entry";
+        const line = document.createElement("div");
+        line.className = "debug-item";
+        const label = document.createElement("span");
+        label.className = "debug-label";
+        label.textContent = item.container ? `${item.content} › ${item.container}` : item.content;
+        const value = document.createElement("span");
+        value.className = "debug-value debug-missing-file";
+        value.textContent = decodeURIComponent(item.url.split("?")[0].split("/").pop() || item.url);
+        value.title = item.url;
+        line.append(label, value);
+        row.appendChild(line);
+        wrapper.appendChild(row);
+      }
+    }
+
     try {
       // index.ts may already have put the rotation controls there.
-      window.debugPanel = { ...window.debugPanel, push, pushPlaylist, pushLayout };
+      window.debugPanel = { ...window.debugPanel, push, pushPlaylist, pushLayout, pushMissingMedia };
     } catch (e) {
       /* intentional: window may be unavailable in SSR/test contexts */
     }

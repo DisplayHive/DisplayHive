@@ -3,7 +3,7 @@
  * when something is wrong, hidden while everything is fine.
  *
  *   red     con  the connection to the server is down (disconnected / connection error)
- *   yellow  mim  content is missing: nothing to show, or an image/video of the stage failed to load
+ *   yellow  mim  content is missing: nothing to show, or media of the content failed to load (named in the tooltip)
  *   yellow  js   an uncaught JavaScript error (clears after JS_ERROR_TTL_MS without a new one)
  *
  * Red wins over yellow. Every code that switches on is also written to the screen log (see
@@ -70,7 +70,9 @@ const reasons = new Map<StatusCode, string>();
 let enabled = true;
 let style: StatusStyle = "dot";
 let jsTimer: ReturnType<typeof setTimeout> | undefined;
-const failedMedia = new Set<string>();
+// What makes `mim` light up: the screen has nothing to show, or media of the content did not load (missing-media.ts).
+let noContent = false;
+let missingMedia: Array<{ url: string; content: string; container: string }> = [];
 
 function element(): HTMLElement | null {
   let el = document.getElementById("status-indicator");
@@ -153,20 +155,42 @@ function noteJsError(reason: string): void {
   jsTimer = setTimeout(() => setStatus("js", null), JS_ERROR_TTL_MS);
 }
 
-/** A media element of the stage failed (`mediaSrc`) or loaded after all. */
-function noteMedia(src: string, failed: boolean): void {
-  if (failed) failedMedia.add(src);
-  else failedMedia.delete(src);
-  setStatus("mim", failedMedia.size ? `media failed to load: ${Array.from(failedMedia)[0]}` : null);
+const fileName = (url: string): string => {
+  const name = url.split("?")[0].split("/").pop() || url;
+  try {
+    return decodeURIComponent(name);
+  } catch (_) {
+    return name;
+  }
+};
+
+/** Light `mim` (or not) for what is missing: no content, or media that did not load — naming the content they belong to. */
+function refreshMissing(): void {
+  if (noContent) {
+    setStatus("mim", "no content to show");
+  } else if (missingMedia.length) {
+    const first = missingMedia[0];
+    const where = first.container ? `${first.content} › ${first.container}` : first.content;
+    const more = missingMedia.length > 1 ? ` and ${missingMedia.length - 1} more` : "";
+    setStatus("mim", `media failed to load: ${fileName(first.url)} (content "${where}")${more}`);
+  } else {
+    setStatus("mim", null);
+  }
 }
 
-/** The content is gone (no scenes) or back; media errors of the old scenes are forgotten. */
+/** The content is gone (no scenes) or back. */
 export function setContentMissing(missing: boolean): void {
-  failedMedia.clear();
-  setStatus("mim", missing ? "no content to show" : null);
+  noContent = missing;
+  refreshMissing();
 }
 
-/** Install the global listeners (JavaScript errors, failing media). Call once. */
+/** The media that failed to load (the whole list, see missing-media.ts) changed. */
+export function setMissingMedia(items: Array<{ url: string; content: string; container: string }>): void {
+  missingMedia = items;
+  refreshMissing();
+}
+
+/** Install the global listeners (JavaScript errors). Call once. */
 let installed = false;
 export function initStatusIndicator(): void {
   if (installed) return;
@@ -177,24 +201,6 @@ export function initStatusIndicator(): void {
     noteJsError(describeError(event.error ?? event.message));
   });
   window.addEventListener("unhandledrejection", (event) => noteJsError(describeError(event.reason)));
-  // Errors of elements don't bubble: listen in the capture phase.
-  document.addEventListener(
-    "error",
-    (event) => {
-      const t = event.target;
-      if ((t instanceof HTMLImageElement || t instanceof HTMLVideoElement || t instanceof HTMLSourceElement) && t.closest("#main-container")) {
-        noteMedia((t as HTMLImageElement).currentSrc || (t as HTMLImageElement).src || "unknown", true);
-      }
-    },
-    true,
-  );
-  document.addEventListener(
-    "load",
-    (event) => {
-      const t = event.target;
-      if (t instanceof HTMLImageElement && failedMedia.has(t.currentSrc || t.src)) noteMedia(t.currentSrc || t.src, false);
-    },
-    true,
-  );
+  // Failing media are reported by missing-media.ts (setMissingMedia), which also knows the content they belong to.
   render();
 }

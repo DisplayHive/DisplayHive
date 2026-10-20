@@ -11,6 +11,7 @@ from .content import register_content_handlers
 from .logger import register_logger_handlers
 from .lifecycle import register_lifecycle_handlers
 from .refresh_content import register_refresh_content_handlers
+from .renditions import register_rendition_handlers
 
 # Admin Vue app handlers
 from application.admin.devices.sockethandlers import register_admin_device_handlers
@@ -45,6 +46,7 @@ def register_all_handlers(socketio, app, db):
     register_content_handlers(socketio, app, db)
     register_logger_handlers(socketio, app, db)
     register_refresh_content_handlers(socketio, app, db)
+    register_rendition_handlers(socketio, app, db)
     
     # Admin Vue app handlers
     register_admin_device_handlers(socketio, app, db)

@@ -49,6 +49,45 @@ export function renditionUrl(url: string, tier: string = pickTier()): string | n
   return m ? `/static/media_renditions/${tier}/${m[1]}` : null;
 }
 
+// Tells the server that a rendition of an uploaded image is missing, so it can render it again (see
+// application/socketio_handlers/renditions.py). Set by container-manager.ts once the socket exists.
+let reporter: ((originalUrl: string) => void) | null = null;
+const reported = new Set<string>();
+
+export function setRenditionReporter(report: ((originalUrl: string) => void) | null): void {
+  reporter = report;
+}
+
+/** Say once per image and page load that a rendition is missing (the server renders it again if it can). */
+function reportMissingRendition(originalUrl: string): void {
+  if (!reporter || reported.has(originalUrl)) return;
+  reported.add(originalUrl);
+  try {
+    reporter(originalUrl);
+  } catch (_) {
+    /* the report is only a request for repair */
+  }
+}
+
+/**
+ * The server rendered the renditions of *originalUrl* again: forget that they were missing and swap the images that
+ * fell back to the original over to them.
+ */
+export function renditionsReady(originalUrl: string): void {
+  for (const tier of TIERS) {
+    const url = renditionUrl(originalUrl, tier.name);
+    if (url) missing.delete(url);
+  }
+  reported.delete(originalUrl);
+  if (typeof document === "undefined") return;
+  for (const img of Array.from(document.querySelectorAll<HTMLImageElement>("img[data-dh-original]"))) {
+    if (img.dataset.dhOriginal !== originalUrl) continue;
+    delete img.dataset.dhOriginal;
+    img.src = originalUrl;     // adaptMediaImages below reads it back and swaps to the rendition
+    adaptMediaImages(img.parentElement ?? document);
+  }
+}
+
 /** Remember that *url* (a rendition) doesn't exist, so callers fall back to the original. */
 export function markRenditionMissing(url: string): void {
   missing.add(url);
@@ -76,6 +115,7 @@ export function adaptMediaImages(root: ParentNode): void {
       () => {
         markRenditionMissing(next);
         log("debug", "adaptMediaImages", `No rendition at ${next}, using the original`);
+        reportMissingRendition(original);
         img.src = original;
       },
       { once: true },
@@ -107,6 +147,7 @@ export async function adaptMediaCss(css: string): Promise<string> {
           };
           probe.onerror = () => {
             markRenditionMissing(candidate);
+            reportMissingRendition(original);
             resolve();
           };
           probe.src = candidate;

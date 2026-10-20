@@ -43,7 +43,8 @@ import { initViewportTracking, emitCurrentViewport } from "./viewport-tracker";
 import { applyBackgroundEffect } from "./background-effects.js";
 import { adaptCss, adaptHtml, setRotation } from "./rotation.js";
 import { setTransitionConfig } from "./transitions.js";
-import { adaptMediaCss, adaptMediaImages } from "./media-renditions.js";
+import { adaptMediaCss, adaptMediaImages, renditionsReady } from "./media-renditions.js";
+import { checkCssMedia } from "./missing-media.js";
 import { applyIndicatorConfig } from "./indicator.js";
 
 // Track if device is deactivated (prevents hiding overlay on reconnect)
@@ -176,6 +177,7 @@ function applyDesignMarkup(html: unknown, css: unknown): void {
     }
   }
   if (typeof css === "string") {
+    checkCssMedia(css, "Design", "");
     const styleEl = document.getElementById("design-css");
     if (styleEl) {
       const adapted = adaptCss(css);
@@ -505,6 +507,11 @@ export function setupSocketHandlers(socket: ScreenSocket): void {
   // Server-time resync response (triggered every 30 min by clock.ts)
   socket.on("displayhive:screen:stc:server_time", (msg: ServerTimeMessage) => {
     if (msg?.server_time) applyServerTime(String(msg.server_time));
+  });
+
+  // The server rendered a missing smaller copy of an image again: use it from now on.
+  socket.on("displayhive:screen:stc:rendition_ready", (msg: { url?: string }) => {
+    if (typeof msg?.url === "string") renditionsReady(msg.url);
   });
 
   // Receive freshly re-rendered HTML for a scene's containers (e.g. a random

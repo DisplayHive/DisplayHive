@@ -11,6 +11,8 @@ import {
 } from "./adopt";
 import { getAdoptionToken } from "./storage";
 import { initDebugPanel } from "./debug-panel";
+import { onMissingMediaChange, watchMissingMedia } from "./missing-media";
+import { setMissingMedia } from "./status-indicator";
 import { applyStageTransform } from "./rotation";
 import { loadScreenPlugins } from "./plugins";
 import { jumpToScene, stopSceneRotation, resumeSceneRotation } from "./content-display";
@@ -34,6 +36,17 @@ export function screenInit(): void {
     initDebugPanel();
   } catch (e) {
     console.warn("initDebugPanel failed:", e);
+  }
+
+  // Media that cannot be loaded are listed in the debug panel, with the content that asked for them.
+  try {
+    watchMissingMedia();
+    onMissingMediaChange((items) => {
+      window.debugPanel?.pushMissingMedia?.(items);
+      setMissingMedia(items);         // the status indicator's `mim` names the content too
+    });
+  } catch (e) {
+    console.warn("watchMissingMedia failed:", e);
   }
 
   // Expose scene rotation controls so debug-panel buttons can call them

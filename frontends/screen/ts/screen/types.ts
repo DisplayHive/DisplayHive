@@ -192,6 +192,7 @@ export interface DebugPanel {
     stopped?: boolean,
   ) => void;
   pushLayout?: (sceneTitle: string, containers: DebugLayoutContainer[]) => void;
+  pushMissingMedia?: (items: Array<{ url: string; content: string; container: string }>) => void;
   markUpdContent?: () => void;
   jumpToScene?: (id: number) => void;
   stopSceneRotation?: () => void;

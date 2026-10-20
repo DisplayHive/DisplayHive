@@ -459,6 +459,16 @@ html.cursor-hidden * {
     font-weight: bold;
 }
 
+/* Media that could not be loaded: red, so it is the first thing seen in the panel (see missing-media.ts). */
+.debug-section-missing-media h4 {
+    color: #ff8a80;
+}
+
+.debug-value.debug-missing-file {
+    color: #ff8a80;
+    word-break: break-all;
+}
+
 .debug-playlist-count {
     color: #666;
     font-weight: normal;

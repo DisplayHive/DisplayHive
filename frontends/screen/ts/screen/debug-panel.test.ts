@@ -1,0 +1,29 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+
+describe("the debug panel's list of missing media", () => {
+  it("shows each file with its content and container, on top, and disappears when nothing is missing", async () => {
+    document.body.innerHTML = '<div id="debug-panel"><div id="debug-containers"><div id="other"></div></div></div>';
+    (globalThis as { __GIT_COMMIT__?: string }).__GIT_COMMIT__ = "test";
+    const { initDebugPanel } = await import("./debug-panel");
+    initDebugPanel();
+    const pushMissingMedia = window.debugPanel!.pushMissingMedia!;
+
+    pushMissingMedia([
+      { url: "/static/media/menu%20photo.jpg?v=3", content: "Summer <b>menu</b>", container: "Main" },
+      { url: "/static/media/bg.png", content: "Design", container: "" },
+    ]);
+    const section = document.getElementById("debug-missing-media")!;
+    expect(section.parentElement!.firstElementChild).toBe(section); // on top
+    expect(section.querySelector("h4")!.textContent).toBe("Missing media (2)");
+    const rows = Array.from(section.querySelectorAll(".debug-item"));
+    expect(rows[0].querySelector(".debug-label")!.textContent).toBe("Summer <b>menu</b> › Main"); // text, not markup
+    expect(rows[0].querySelector(".debug-missing-file")!.textContent).toBe("menu photo.jpg");
+    expect((rows[0].querySelector(".debug-missing-file") as HTMLElement).title).toBe("/static/media/menu%20photo.jpg?v=3");
+    expect(rows[1].querySelector(".debug-label")!.textContent).toBe("Design");
+    expect(section.querySelector("b")).toBeNull();
+
+    pushMissingMedia([]);
+    expect(document.getElementById("debug-missing-media")).toBeNull();
+  });
+});

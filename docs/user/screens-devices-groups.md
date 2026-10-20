@@ -89,7 +89,7 @@ is wrong** — nothing is shown while all is well:
 | Colour | Code | Meaning |
 |---|---|---|
 | red | `con` | The connection to the server is down. It goes away when the screen is back. |
-| yellow | `mim` | Content is missing: there is nothing to show, or a picture or video did not load. |
+| yellow | `mim` | Content is missing: there is nothing to show, or a picture or video did not load. The tooltip and the screen log name the file and the content that asked for it. |
 | yellow | `js` | A script error on the page (clears itself after five minutes without a new one). |
 
 Red wins over yellow. Hover the dot for the reason. You can switch the dot off under
@@ -99,6 +99,15 @@ Instead of the dot with codes, the indicator can show **icons**: one pictogram p
 signal for `con`, a crossed-out picture for `mim`, angle brackets with an exclamation mark for `js`),
 red problem first, in white on the dark pill and without text. Choose the look in the same place
 (**Look of the status indicator**); the reason is still in the tooltip and the codes in the screen log.
+
+**Missing media in the debug panel.** With debug switched on for a screen, its debug panel lists every file that
+could not be loaded under **Missing media**, at the top: the content (and the container) that asked for it, and the
+file name (the full address is the tooltip). Pictures, videos, audio and the pictures a stylesheet names (the design's
+backdrop, a content type's CSS) are checked. A missing smaller copy of an uploaded image does not count: the screen
+uses the original and tells the server, which renders the smaller copies of that file again in the background (at
+most once an hour per file, and only if the original is there) and tells the screen to use them. The same happens
+at every server start, after an import and with **Sync** on the Media page. An entry disappears when the file loads after all or when its content leaves the playlist, and
+each new one is also written to the screen log as a warning.
 
 **Screen log.** The **Logger** page shows what screens report about themselves, live, and also what
 they reported earlier: the log is stored on the server. Filter by screen, severity and text, and load

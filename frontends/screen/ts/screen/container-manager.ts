@@ -14,7 +14,8 @@ import { tickNow } from "./clock.js";
 import { runAfterRender } from "./plugins.js";
 import { log } from "./logger.js";
 import { adaptCss, adaptHtml, containerGeometry } from "./rotation.js";
-import { adaptMediaCss, adaptMediaImages } from "./media-renditions.js";
+import { adaptMediaCss, adaptMediaImages, setRenditionReporter } from "./media-renditions.js";
+import { checkCssMedia } from "./missing-media.js";
 import {
   beginSceneTransition, chooseTransition, computeStagger, getTransitionConfig, playTransition, transitionWanted,
   type Choice, type PlayOptions, type StageGeometry,
@@ -27,6 +28,8 @@ let socketEmitter: SocketEmitter | null = null;
 
 export function setSocketEmitter(emitter: SocketEmitter): void {
   socketEmitter = emitter;
+  // A missing smaller copy of an uploaded image is reported, the server renders it again.
+  setRenditionReporter((url) => emitter("displayhive:screen:cts:missing_rendition", { url }));
 }
 
 export function getSocketEmitter(): SocketEmitter | null {
@@ -111,6 +114,9 @@ function ensureContainerElement(containerId: string): HTMLElement | null {
  * Replace the container's content element by a fresh one, keeping the old one in place for the transition.
  * Returns the new element; *finish* (called when the transition ends) removes the old one.
  */
+// The title of the content element being painted (renderScene sets it): who asked for the media, see missing-media.ts.
+let paintContentTitle = "";
+
 // containerId -> its place in the start order of this scene change, 0…1 (the Design's stagger, see computeStagger).
 let staggerRanks: Record<string, number> = {};
 
@@ -198,7 +204,7 @@ function clearContainerElement(containerId: string): void {
  */
 function paintContainerElement(
   containerId: string,
-  c: { top: number; left: number; width: number; height: number; html: string; css?: string },
+  c: { name?: string; top: number; left: number; width: number; height: number; html: string; css?: string },
   inPlace = false,
 ): boolean {
   let el = ensureContainerElement(containerId);
@@ -258,6 +264,7 @@ function paintContainerElement(
     }
     const adapted = adaptCss(css);
     cssEl.textContent = adapted;
+    checkCssMedia(css, paintContentTitle, c.name || containerId);
     // Swap uploaded-image urls for renditions once they're confirmed to exist.
     void adaptMediaCss(adapted).then((withRenditions) => {
       // Only if nothing wrote this style in the meantime (a newer scene, or the container was emptied).
@@ -297,6 +304,7 @@ export function renderScene(scene: Scene, inPlace = false): void {
     }
   }
 
+  paintContentTitle = scene.title || `Content #${scene.id}`;
   const changedIds: string[] = [];
   for (const [id, c] of Object.entries(scene.containers)) {
     if (paintContainerElement(id, c, inPlace)) changedIds.push(id);
@@ -317,6 +325,15 @@ export function renderScene(scene: Scene, inPlace = false): void {
     );
   } catch (e) {
     /* intentional: debugPanel may not be initialized yet */
+  }
+
+  // Say on each container whose content it shows: the debug panel's list of missing media names the content.
+  for (const [id, c] of Object.entries(scene.containers)) {
+    const element = containerElements[id];
+    if (element) {
+      element.dataset.contentTitle = paintContentTitle;
+      element.dataset.containerName = c.name || id;
+    }
   }
 
   if (!inPlace) {

@@ -10,6 +10,7 @@
 import type { Scene } from "./types.js";
 import { renderScene, clearAllContainers, forgetPainted, getSocketEmitter, playOutro } from "./container-manager.js";
 import { getTransitionConfig, transitionWanted } from "./transitions.js";
+import { pruneMissingMedia } from "./missing-media.js";
 import { log } from "./logger.js";
 import { setContentMissing } from "./status-indicator.js";
 import { setIndicatorSuppressed, startIndicator, stopIndicator } from "./indicator.js";
@@ -224,6 +225,7 @@ export function rerenderCurrentScene(): void {
  */
 export function startSceneRotation(newScenes: Scene[]): void {
   scenes = newScenes;
+  pruneMissingMedia(new Set(newScenes.map((s) => s.title || `Content #${s.id}`)));
   syncIndicatorVisibility();
   setContentMissing(newScenes.length === 0);
 

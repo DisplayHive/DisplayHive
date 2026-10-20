@@ -6,6 +6,7 @@ vi.mock("./logger.js", () => ({ log: vi.fn() }));
 import {
   activeCodes,
   setContentMissing,
+  setMissingMedia,
   setStatus,
   setStatusIndicatorEnabled,
   setStatusIndicatorStyle,
@@ -18,6 +19,8 @@ const dot = () => document.getElementById("status-indicator");
 describe("status indicator", () => {
   beforeEach(() => {
     document.body.innerHTML = '<div id="main-container"></div>';
+    setContentMissing(false);
+    setMissingMedia([]);
     for (const code of ["con", "mim", "js"] as const) setStatus(code, null);
     setStatusIndicatorEnabled(true);
     setStatusIndicatorStyle("dot");
@@ -81,5 +84,29 @@ describe("status indicator", () => {
     setStatusIndicatorStyle("dot");
     expect(dot()?.dataset.style).toBe("dot");
     expect(dot()?.textContent).toBe("js");
+  });
+
+  it("names the file and the content in the log when media did not load, and clears when it is back", () => {
+    setMissingMedia([
+      { url: "/static/media/menu%20photo.jpg?v=3", content: "Summer menu", container: "Main" },
+      { url: "/static/media/other.png", content: "Other", container: "Side" },
+    ]);
+    expect(activeCodes()).toEqual(["mim"]);
+    expect(log).toHaveBeenCalledWith(
+      "warn", "status-indicator", 'mim: media failed to load: menu photo.jpg (content "Summer menu › Main") and 1 more',
+    );
+    setMissingMedia([]);
+    expect(activeCodes()).toEqual([]);
+  });
+
+  it("no content wins over missing media in the reason, and both can come and go on their own", () => {
+    setMissingMedia([{ url: "/static/media/a.png", content: "A", container: "" }]);
+    setContentMissing(true);
+    expect(dot()?.title).toContain("no content to show");
+    setContentMissing(false);
+    expect(activeCodes()).toEqual(["mim"]); // the picture is still missing
+    expect(dot()?.title).toContain('media failed to load: a.png (content "A")');
+    setMissingMedia([]);
+    expect(activeCodes()).toEqual([]);
   });
 });

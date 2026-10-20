@@ -27,6 +27,7 @@ NOT_ADMIN_ACTIONS = {
     # screens and devices (they authenticate with their device key, not as admins)
     'device_request', 'displayhive:devices:cts:ping', 'displayhive:devices:cts:upd_viewport',
     'displayhive:logger:cts:log_entry', 'displayhive:screen:cts:get_server_time', 'displayhive:screen:cts:refresh_content',
+    'displayhive:screen:cts:missing_rendition',
     # reads: answered only with what the caller's rights allow (see test_reads_give_a_rightless_admin_nothing)
     'displayhive:admin:cts:get_admin_screen', 'displayhive:admin:cts:get_admin_settings',
     'displayhive:admin:cts:get_all_content_detailed', 'displayhive:admin:cts:get_all_content_element',

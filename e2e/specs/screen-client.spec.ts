@@ -18,6 +18,7 @@
 
 import test, { expect } from './fixtures.js'
 import { adminUrl } from './urls.js'
+import { emitAck } from './helpers.js'
 import type { Browser, BrowserContext, Page } from '@playwright/test'
 
 test.describe.configure({ mode: 'serial' })
@@ -151,20 +152,22 @@ async function addScreenToGroup(page: Page, sgId: number, screenId: number): Pro
 async function seedContent(
   page: Page,
   title: string,
-  opts: { duration?: number; endTimePast?: boolean; contenttypeId?: number } = {},
+  opts: { duration?: number; endTimePast?: boolean; contenttypeId?: number; fields?: Record<string, string> } = {},
 ): Promise<number> {
-  const { duration = 3, endTimePast = false, contenttypeId = 0 } = opts
+  const { duration = 3, endTimePast = false, contenttypeId = 0, fields = {} } = opts
   return page.evaluate(
     ({
       title,
       duration,
       endTimePast,
       contenttypeId,
+      fields,
     }: {
       title: string
       duration: number
       endTimePast: boolean
       contenttypeId: number
+      fields: Record<string, string>
     }) =>
       new Promise<number>((resolve, reject) => {
         const socket = (window as any).__displayhive_socket__
@@ -173,6 +176,7 @@ async function seedContent(
         const payload: Record<string, any> = {
           title,
           duration,
+          ...fields,
         }
         if (contenttypeId > 0) payload.contenttype_id = contenttypeId
         if (endTimePast) {
@@ -187,7 +191,7 @@ async function seedContent(
         })
         socket.emit('displayhive:admin:cts:create_content_element', payload)
       }),
-    { title, duration, endTimePast, contenttypeId },
+    { title, duration, endTimePast, contenttypeId, fields },
   )
 }
 
@@ -425,6 +429,7 @@ test.describe('Screen client rendering', () => {
   let containerId = 0
   let layoutId = 0
   let ctId = 0
+  let missingCtId = 0
   const contentIds: number[] = []
 
   // Screen context opened once and reused across tests 40 + 41
@@ -471,6 +476,61 @@ test.describe('Screen client rendering', () => {
   })
 
   // ---------------------------------------------------------------------------
+  // Missing media: listed in the debug panel with the content that asked for it
+  // ---------------------------------------------------------------------------
+
+  test('an uploaded image that does not exist is listed with the name of its content', async ({ page, backendUrl, browser }) => {
+    await gotoAdmin(page, backendUrl)
+    // A content type with a rich-text field, and a content element whose text names an uploaded image that is not there.
+    const made = await emitAck(page, 'displayhive:admin:cts:create_contenttype', {
+      name: `${ctName}-missing`, layout_id: layoutId,
+      tagconfigs: [{ name: 'body', title: 'Body', field_handler: 'wysiwyg', contentcontainer_id: containerId, order: 0 }],
+    })
+    expect(made.success).toBe(true)
+    missingCtId = Number(made.id)
+    const cid = await seedContent(page, 'e2e-sc-missing-media', {
+      duration: 5, contenttypeId: missingCtId, fields: { body: '<img src="/static/media/e2e-missing-file.png" alt="">' },
+    })
+    contentIds.push(cid)
+    await assignContentToGroup(page, sgId, cid)
+
+    // The device belongs to the screen (the content reaches it through the screen's group).
+    const deviceId = await page.evaluate(
+      ({ devicekey }: { devicekey: string }) =>
+        new Promise<number>((resolve, reject) => {
+          const socket = (window as any).__displayhive_socket__
+          const t = setTimeout(() => reject(new Error('no device list')), 10_000)
+          socket.once('displayhive:devices:stc:devices_upd_devicelist', (d: any) => {
+            clearTimeout(t)
+            const dev = (d?.devices || []).find((x: any) => x.devicekey === devicekey)
+            dev ? resolve(dev.id) : reject(new Error('device missing'))
+          })
+          socket.emit('displayhive:devices:cts:get_devices')
+        }),
+      { devicekey },
+    )
+    const assigned = await emitAck(page, 'displayhive:devices:cts:assign_device_screen', {
+      device_id: deviceId, screen_id: screenId, screen_name: screenName,
+    })
+    expect(assigned.success).toBe(true)
+
+    const { ctx, screenPage } = await openScreenPage(browser, backendUrl, devicekey)
+    screenCtx = ctx
+    try {
+      // The screen rotates through its content; once the broken one is shown, the debug panel's list names it.
+      const section = screenPage.locator('#debug-missing-media')
+      await expect(section).toBeAttached({ timeout: 40_000 })
+      await expect(section).toContainText('Missing media (1)')
+      await expect(section).toContainText('e2e-sc-missing-media')
+      await expect(section).toContainText('e2e-missing-file.png')
+      await expect(section.locator('.debug-missing-file')).toHaveAttribute('title', /\/static\/media\/e2e-missing-file\.png/)
+    } finally {
+      await ctx.close()
+      screenCtx = null
+    }
+  })
+
+  // ---------------------------------------------------------------------------
   // Cleanup
   // ---------------------------------------------------------------------------
 
@@ -491,6 +551,7 @@ test.describe('Screen client rendering', () => {
     await deleteDevice(page, devicekey)
     if (screenId > 0) await deleteScreen(page, screenId)
     if (ctId > 0) await deleteContentType(page, ctId)
+    if (missingCtId > 0) await deleteContentType(page, missingCtId)
     if (layoutId > 0) await deleteLayout(page, layoutId)
     if (containerId > 0) await deleteContainer(page, containerId)
   })
