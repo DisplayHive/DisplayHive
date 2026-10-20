@@ -190,6 +190,44 @@ export function getEffectDefinition(name: string): EffectDefinition | undefined 
 
 let currentEffectName: string | null = null;
 let currentElement: HTMLElement | null = null;
+let currentDef: EffectDefinition | null = null;
+let currentSettings: Record<string, unknown> = {};
+
+// The effects draw into a canvas that takes its size when the element is connected: they do not follow the window
+// when it is maximised, restored or turned. The effect is therefore built again when its area changes size.
+let builtSize = { width: 0, height: 0 };
+let sizeObserver: ResizeObserver | null = null;
+let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+const RESIZE_SETTLE_MS = 200;
+
+function buildElement(container: HTMLElement, def: EffectDefinition, settings: Record<string, unknown>): HTMLElement {
+  const el = document.createElement(def.tag);
+  el.style.display = "block";
+  el.style.width = "100%";
+  el.style.height = "100%";
+  applyAttributes(el, def, settings);
+  container.replaceChildren(el);
+  builtSize = { width: container.clientWidth, height: container.clientHeight };
+  return el;
+}
+
+/** Rebuild the running effect once its area has settled on a new size (a window being resized fires many times). */
+function watchEffectSize(container: HTMLElement): void {
+  if (sizeObserver || typeof ResizeObserver === "undefined") return;
+  sizeObserver = new ResizeObserver(() => {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      resizeTimer = null;
+      if (!currentElement || !currentDef) return;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (Math.abs(width - builtSize.width) < 2 && Math.abs(height - builtSize.height) < 2) return;
+      if (width === 0 || height === 0) return; // hidden: it is built again when it is shown
+      currentElement = buildElement(container, currentDef, currentSettings);
+    }, RESIZE_SETTLE_MS);
+  });
+  sizeObserver.observe(container);
+}
 
 /**
  * Set attribute values on *el* from a settings object, falling back to each
@@ -239,18 +277,17 @@ export async function applyBackgroundEffect(
     // library loads on first use — but only once, and only for Designs that
     // actually use an effect.
     await import("beautiful-backgrounds");
-    const el = document.createElement(def.tag);
-    el.style.display = "block";
-    el.style.width = "100%";
-    el.style.height = "100%";
-    applyAttributes(el, def, effect.settings || {});
-    container.replaceChildren(el);
-    currentElement = el;
+    currentDef = def;
+    currentSettings = effect.settings || {};
+    currentElement = buildElement(container, def, currentSettings);
     currentEffectName = name;
+    watchEffectSize(container);
     return;
   }
 
+  currentDef = def;
+  currentSettings = effect.settings || {};
   if (currentElement) {
-    applyAttributes(currentElement, def, effect.settings || {});
+    applyAttributes(currentElement, def, currentSettings);
   }
 }

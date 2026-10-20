@@ -71,6 +71,9 @@ they are called out under **Breaking changes**.
 
 ### Fixed
 
+- **Animated backgrounds follow the window.** The effects draw into a canvas that kept the size it had when it was
+  created, so maximising or restoring the browser window left it too small or cut off. The screen, the Effect panel
+  and the Design editor's preview now build the effect again (same settings) once the area has settled on a new size.
 - **Security: markup injection through an icon colour.** The colour of an Icon field is put into the icon's SVG by the
   screen; a value with quotes or brackets could add an event handler there. Only plain CSS colours (hex, names,
   `rgb()`/`hsl()`) are accepted now, on the server, on the screen and in the admin preview.

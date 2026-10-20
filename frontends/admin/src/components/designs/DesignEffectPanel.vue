@@ -128,11 +128,16 @@ const renderPreview = async () => {
 // is shown later), when it is opened or scrolled into view, and on every change of the effect or its settings.
 // A canvas drawn while its box has no size (a hidden section, a collapsed panel) stays blank, so it is built again
 // as soon as the box gets a size.
+// It is also built again whenever the box changes width (the window is maximised or restored, a panel opens): the
+// canvas takes its size when it is created and does not follow later.
 let sizeObserver: ResizeObserver | null = null
 let visible = false
+let builtWidth = 0
+let settleTimer: ReturnType<typeof setTimeout> | null = null
 
 const rebuildPreview = () => {
   previewEl.value?.replaceChildren()
+  builtWidth = previewEl.value?.clientWidth ?? 0
   nextTick(renderPreview)
 }
 
@@ -143,9 +148,18 @@ watch(
     visible = false
     if (!el) return
     sizeObserver = new ResizeObserver((entries) => {
-      const shown = (entries[0]?.contentRect.width ?? 0) > 0
+      const width = entries[0]?.contentRect.width ?? 0
+      const shown = width > 0
       if (shown && !visible) rebuildPreview()
       visible = shown
+      if (shown && Math.abs(width - builtWidth) >= 2) {
+        // a window being resized reports many sizes: build once it has settled
+        if (settleTimer) clearTimeout(settleTimer)
+        settleTimer = setTimeout(() => {
+          settleTimer = null
+          if (previewEl.value && Math.abs(previewEl.value.clientWidth - builtWidth) >= 2) rebuildPreview()
+        }, 200)
+      }
     })
     sizeObserver.observe(el)
   },

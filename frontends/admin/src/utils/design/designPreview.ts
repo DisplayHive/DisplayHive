@@ -71,9 +71,27 @@ function buildEffectFragment(effect: DesignPreviewPayload['background_effect'] |
   return (
     `<div id="design-effect-background" style="position:absolute;inset:0;overflow:hidden;">` +
     `<${def.tag} style="display:block;width:100%;height:100%;" ${attrs}></${def.tag}></div>` +
-    `<script type="module">${bbScriptSourceSafe}</script>`
+    `<script type="module">${bbScriptSourceSafe}</script>` +
+    EFFECT_RESIZE_SCRIPT
   )
 }
+
+// The effect's canvas takes its size when it is created and does not follow the frame (the admin window is
+// maximised or restored, the dialog grows): the effect element is made again, with the same attributes, once the frame has
+// settled on its new size.
+const EFFECT_RESIZE_SCRIPT = `<script>
+(function () {
+  var timer;
+  window.addEventListener('resize', function () {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      var box = document.getElementById('design-effect-background');
+      var old = box && box.firstElementChild;
+      if (old) box.replaceChild(old.cloneNode(false), old);
+    }, 200);
+  });
+})();
+</script>`
 
 /** Strip hardcoded width/height off the SVG root so it scales to its wrapper,
  * and force a configured color (already a literal CSS color) onto it —

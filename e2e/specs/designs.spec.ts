@@ -227,6 +227,20 @@ test.describe('Designs page', () => {
         { timeout: 10_000 },
       )
       .toBe(true)
+    // The window is made smaller (restored from maximised): the canvas follows the box instead of keeping its old size.
+    const widthBefore = await box.evaluate((el) => el.clientWidth)
+    await page.setViewportSize({ width: 1000, height: 800 })
+    await expect
+      .poll(
+        () =>
+          box.evaluate((el) => {
+            const canvas = (el.firstElementChild as any)?.shadowRoot?.querySelector('canvas') as HTMLCanvasElement | null
+            return canvas ? Math.abs(canvas.width - el.clientWidth) <= 2 && el.clientWidth > 0 : false
+          }),
+        { timeout: 10_000 },
+      )
+      .toBe(true)
+    expect(await box.evaluate((el) => el.clientWidth)).not.toBe(widthBefore)
     await dialog.getByRole('button', { name: 'Cancel' }).click()
     await expect(dialog).toBeHidden({ timeout: 5_000 })
   })
