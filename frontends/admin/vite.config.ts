@@ -144,7 +144,8 @@ export default defineConfig({
         target: backendUrl,
         changeOrigin: true,
       },
-      '/admin/api': {
+      // (A regular expression: a plain `/admin/api` prefix also matched the SPA page `/admin/apisources`.)
+      '^/admin/api/': {
         target: backendUrl,
         changeOrigin: true,
       },

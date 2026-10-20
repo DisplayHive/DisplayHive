@@ -49,7 +49,7 @@ database (for example the Pretalx addresses) is kept and is there again if you i
 
 *View Plugins page* and *Install, switch on and off, update and remove plugins; restart the server*
 (`plugins.page`, `plugins.manage`). Plugins add rights of their own (Pretalx: *View Pretalx page*, *Manage Pretalx
-settings / API URLs*), prefixed with the plugin's id.
+display texts*), prefixed with the plugin's id.
 
 ## Export and import
 

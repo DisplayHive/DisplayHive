@@ -107,6 +107,8 @@ RIGHTS = [
 
     ('tour.page', 'tour', 'View Guided Tour page'),
 
+    ('apisources.page', 'apisources', 'View API sources page'),
+    ('apisources.manage', 'apisources', 'Manage API sources'),
     ('plugins.page', 'plugins', 'View Plugins page'),
     ('plugins.manage', 'plugins', 'Install, switch on and off, update and remove plugins; restart the server'),
 

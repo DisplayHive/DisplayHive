@@ -11,7 +11,7 @@ test.setTimeout(120_000)
 
 const PAGES = [
   '', '/content', '/screens', '/devices', '/designs', '/layouts', '/media', '/users', '/settings', '/logger',
-  '/contenttypes', '/matrix', '/plugins', '/account', '/screengroups', '/alerting', '/importexport', '/rights',
+  '/contenttypes', '/matrix', '/plugins', '/apisources', '/account', '/screengroups', '/alerting', '/importexport', '/rights',
   '/layouts/new', '/content/new', '/tour', '/demo',
 ]
 

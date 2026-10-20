@@ -134,10 +134,8 @@ def test_copy_into_postgresql_keeps_ids_usable(tmp_path, source):
 
 # --- The data of plugins ----------------------------------------------------------------------------
 
-PRETALX = ('CREATE TABLE pretalx_api_url (id INTEGER PRIMARY KEY, name VARCHAR(255) NOT NULL, url TEXT NOT NULL, '
-           'polling_enabled BOOLEAN NOT NULL DEFAULT 0, polling_interval INTEGER NOT NULL DEFAULT 300)')
-PRETALX_CACHE = ('CREATE TABLE pretalx_api_cache (id INTEGER PRIMARY KEY, api_url_id INTEGER NOT NULL REFERENCES pretalx_api_url(id), '
-                 'cached_json TEXT NOT NULL)')
+PRETALX = ('CREATE TABLE pretalx_settings (id INTEGER PRIMARY KEY, time_format VARCHAR(50) NOT NULL, '
+           'no_session_text VARCHAR(500) NOT NULL)')
 PLG = 'CREATE TABLE plg_acme_demo_note (id INTEGER PRIMARY KEY, text VARCHAR(50))'
 
 
@@ -154,30 +152,28 @@ def _with_plugin_tables(engine, *statements):
 
 
 def _core_metadata():
-    """``db.metadata`` without the Pretalx tables: they are in it when an earlier test of the same run switched the
-    Pretalx plugin on (its models cannot be unmapped), but this test treats them as a plugin's own, outside it."""
+    """``db.metadata`` without the Pretalx table: it is in it when an earlier test of the same run switched the
+    Pretalx plugin on (its models cannot be unmapped), but this test treats it as a plugin's own, outside it."""
     meta = sa.MetaData()
     for table in db.metadata.tables.values():
-        if table.name not in ('pretalx_api_url', 'pretalx_api_cache'):
+        if table.name != 'pretalx_settings':
             table.to_metadata(meta)
     return meta
 
 
 def test_the_tables_of_plugins_are_copied_too(tmp_path, source):
     metadata = _core_metadata()
-    _with_plugin_tables(source, PRETALX, PRETALX_CACHE, PLG,
-                        "INSERT INTO pretalx_api_url (id, name, url, polling_enabled) VALUES (3, 'Main', 'https://x', 1)",
-                        "INSERT INTO pretalx_api_cache (id, api_url_id, cached_json) VALUES (1, 3, '{}')",
+    _with_plugin_tables(source, PRETALX, PLG,
+                        "INSERT INTO pretalx_settings (id, time_format, no_session_text) VALUES (3, 'HH:mm', 'Nothing')",
                         "INSERT INTO plg_acme_demo_note (id, text) VALUES (1, 'hello')")
     target = _engine(tmp_path, 'target.db')
     metadata.create_all(target)
-    _with_plugin_tables(target, PRETALX, PRETALX_CACHE, PLG,
+    _with_plugin_tables(target, PRETALX, PLG,
                         "INSERT INTO plg_acme_demo_note (id, text) VALUES (9, 'stale')")
-    counts = copy_database(source, target, metadata, plugin_tables={'pretalx_api_url', 'pretalx_api_cache'})
-    assert counts['pretalx_api_url'] == 1 and counts['pretalx_api_cache'] == 1 and counts['plg_acme_demo_note'] == 1
+    counts = copy_database(source, target, metadata, plugin_tables={'pretalx_settings'})
+    assert counts['pretalx_settings'] == 1 and counts['plg_acme_demo_note'] == 1
     with target.connect() as conn:
-        assert conn.execute(sa.text('SELECT name, polling_enabled FROM pretalx_api_url')).fetchall() == [('Main', 1)]
-        assert conn.execute(sa.text('SELECT api_url_id FROM pretalx_api_cache')).fetchall() == [(3,)]
+        assert conn.execute(sa.text('SELECT id, no_session_text FROM pretalx_settings')).fetchall() == [(3, 'Nothing')]
         assert conn.execute(sa.text('SELECT id, text FROM plg_acme_demo_note')).fetchall() == [(1, 'hello')]   # the stale row is gone
 
 

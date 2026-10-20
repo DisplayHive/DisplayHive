@@ -1,8 +1,8 @@
-"""The plugin's tables, for databases that do not have them.
+"""The plugin's table, for databases that do not have it.
 
-DisplayHive's own migrations created these tables back when the Pretalx page was part of the core, so on
+DisplayHive's own migrations created this table back when the Pretalx page was part of the core, so on
 every database that was ever migrated this does nothing. It is for databases that were built from the
-models (a development SQLite file, the tests), where the tables were never created because they are no
+models (a development SQLite file, the tests), where the table was never created because it is no
 longer part of the core.
 """
 
@@ -12,24 +12,6 @@ import sqlalchemy as sa
 def upgrade(connection):
     existing = set(sa.inspect(connection).get_table_names())
     meta = sa.MetaData()
-    sa.Table(
-        'pretalx_api_url', meta,
-        sa.Column('id', sa.Integer(), primary_key=True),
-        sa.Column('name', sa.String(255), nullable=False),
-        sa.Column('url', sa.Text(), nullable=False),
-        sa.Column('polling_enabled', sa.Boolean(), nullable=False, server_default=sa.false()),
-        sa.Column('polling_interval', sa.Integer(), nullable=False, server_default='300'),
-        sa.Column('last_success', sa.DateTime(), nullable=True),
-        sa.Column('last_failure', sa.DateTime(), nullable=True),
-        sa.Column('is_valid', sa.Boolean(), nullable=True),
-    )
-    sa.Table(
-        'pretalx_api_cache', meta,
-        sa.Column('id', sa.Integer(), primary_key=True),
-        sa.Column('api_url_id', sa.Integer(), sa.ForeignKey('pretalx_api_url.id', ondelete='CASCADE'), nullable=False),
-        sa.Column('cached_json', sa.Text(), nullable=False),
-        sa.Column('fetched_at', sa.DateTime(), nullable=False),
-    )
     sa.Table(
         'pretalx_settings', meta,
         sa.Column('id', sa.Integer(), primary_key=True),

@@ -477,20 +477,14 @@ def _render_pretalx_table(data: dict, roomname: str, linecount, fields_config: s
 
 
 def _get_pretalx_data(url_id_str: str, db) -> dict:
-    """Resolve a PretalxApiUrl ID to its cached JSON dict. Returns {} on any failure."""
-    if not url_id_str:
+    """Resolve an API source ID to its cached JSON dict. Returns {} on any failure."""
+    if not url_id_str or db is None:
         return {}
     try:
-        url_id = int(url_id_str)
-    except (ValueError, TypeError):
-        return {}
-    if db is None:
-        return {}
-    try:
-        from .models import load_models
-        url_obj = db.session.get(load_models().PretalxApiUrl, url_id)
-        if url_obj and url_obj.cache and url_obj.cache.cached_json:
-            return json.loads(url_obj.cache.cached_json)
+        from application.apisources.service import read_cache
+        data = read_cache(db, url_id_str)
+        if isinstance(data, dict):
+            return data
     except Exception:
         logger.exception('failed to load Pretalx cache for id %s', url_id_str)
     return {}

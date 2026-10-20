@@ -1,8 +1,8 @@
 """Pretalx: conference schedules from a Pretalx API as list, current/next session, event day or track list.
 
-The plugin brings its field handler (``pretalx_table``), its page (admin/), the events that page talks to
-and the poller that fetches the schedules (events.py), its tables (models.py, adopted from older versions
-of DisplayHive) and its rights (plugin.json).
+The plugin brings its field handler (``pretalx_table``), its API adapter (``pretalx``: a Pretalx schedule is an API
+source of the core, which fetches and caches it), its page for the display texts (admin/), the events that page talks
+to (events.py), its table (models.py, adopted from older versions of DisplayHive) and its rights (plugin.json).
 """
 
 import json
@@ -10,14 +10,32 @@ import logging
 
 from markupsafe import Markup
 
+from application.apisources.adapters import ApiAdapter
 from application.plugins.handlers import FieldHandler, RenderContext
 
 logger = logging.getLogger(__name__)
 
 
+class PretalxAdapter(ApiAdapter):
+    id = 'pretalx'
+    label = 'Pretalx schedule'
+    description = 'The schedule of a conference from the Pretalx API (…/schedule/widget/v2.json).'
+    url_example = 'https://pretalx.example.org/event/schedule/widgets/schedule.json'
+
+    def validate(self, data):
+        if not isinstance(data, dict) or not isinstance((data.get('schedule') or {}).get('conference'), dict):
+            raise ValueError('This does not look like a Pretalx schedule (no schedule.conference in the answer)')
+
+
 class Handler(FieldHandler):
     id = 'pretalx_table'
     refresh_after_show = True        # live schedule data: the screen asks for a fresh render after each display
+
+    def api_source_id(self, values, field_name):
+        try:
+            return int(str(values.get(field_name, '')).strip())
+        except ValueError:
+            return None
 
     def render(self, rc: RenderContext):
         from .render import _get_pretalx_data, _render_pretalx_table
@@ -98,6 +116,7 @@ def register(api):
     load_models()
     from .data import PretalxData
     api.fieldhandlers.add(Handler())
+    api.apiadapters.add(PretalxAdapter())
     api.data.add(PretalxData())
     api.help.add('page.pretalx', 'Connect to a Pretalx conference schedule to automatically display session and talk information.')
     register_events(api)

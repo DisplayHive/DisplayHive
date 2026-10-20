@@ -93,7 +93,7 @@ def load(manifest: Manifest, host_version: str = '') -> None:
         )
     registry.add_plugin(manifest.id, {
         'version': manifest.version, 'kind': manifest.kind, 'name': manifest.name,
-        'fieldhandlers': list(manifest.fieldhandlers), 'rights': [dict(r) for r in manifest.rights],
+        'fieldhandlers': list(manifest.fieldhandlers), 'apiadapters': list(manifest.apiadapters), 'rights': [dict(r) for r in manifest.rights],
         'admin': manifest.admin, 'screen': manifest.screen, 'directory': str(manifest.directory or ''),
     })
     try:
@@ -254,7 +254,22 @@ def wanted(manifest: Manifest, row, in_use: set, db=None) -> bool:
         return bool(row.enabled)
     if manifest.preinstalled or set(manifest.fieldhandlers) & in_use:
         return True
-    return bool(db is not None and manifest.adopts_tables and _has_rows(db, manifest.adopts_tables))
+    if db is None:
+        return False
+    return bool(manifest.adopts_tables and _has_rows(db, manifest.adopts_tables)) or _has_sources(db, manifest.apiadapters)
+
+
+def _has_sources(db, adapters: tuple) -> bool:
+    """Whether an API source of one of *adapters* exists (it needs the plugin that knows how to read it)."""
+    if not adapters:
+        return False
+    from sqlalchemy.exc import SQLAlchemyError
+    from application.models import ApiSource
+    try:
+        return db.session.execute(db.select(ApiSource.id).where(ApiSource.adapter.in_(adapters)).limit(1)).first() is not None
+    except SQLAlchemyError:
+        db.session.rollback()
+        return False
 
 
 def reconcile(db, installed_dir: Optional[Path] = None, host_version: str = '', write: bool = True) -> list:

@@ -23,6 +23,21 @@ class _FieldHandlers:
         api._registry.add_fieldhandler(api.plugin_id, handler)
 
 
+class _ApiAdapters:
+    def __init__(self, api: 'PluginApi'):
+        self._api = api
+
+    def add(self, adapter) -> None:
+        """Offer an API adapter (a kind of API source such as a schedule or a weather service); its id must be one the
+        manifest declares under ``provides.apiadapters``. The host fetches and caches the sources of the adapter."""
+        api = self._api
+        if adapter.id not in api.manifest.apiadapters:
+            raise ValueError(
+                f'{api.plugin_id} registers the API adapter "{adapter.id}", which plugin.json does not declare'
+            )
+        api._registry.add_apiadapter(api.plugin_id, adapter)
+
+
 class _Routes:
     def __init__(self, api: 'PluginApi'):
         self._api = api
@@ -91,6 +106,7 @@ class PluginApi:
         self.plugin_id = manifest.id
         self._registry = registry
         self.fieldhandlers = _FieldHandlers(self)
+        self.apiadapters = _ApiAdapters(self)
         self.routes = _Routes(self)
         self.events = _Events(self)
         self.data = _Data(self)

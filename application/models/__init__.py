@@ -8,6 +8,7 @@ from .user import AdminUser, AdminUserLogin, AdminUserIdentity, AdminUserPasskey
 from .rights import RightDefinition, Group, GroupRight, UserGroup, UserRight
 from .help import HelpTopic, HelpTranslation
 from .plugin import Plugin
+from .apisource import ApiSource, ApiCache
 
 __all__ = [
     'db',
@@ -43,5 +44,7 @@ __all__ = [
     'UserGroup',
     'UserRight',
     'HelpTopic',
+    'ApiSource',
+    'ApiCache',
     'HelpTranslation',
 ]

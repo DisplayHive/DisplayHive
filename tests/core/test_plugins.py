@@ -265,15 +265,12 @@ def test_a_missing_files_warning(flask_app, db_session):
 
 # --- Taking over data from an older version ---------------------------------------------------------
 
-def test_pretalx_is_switched_on_when_the_old_pages_data_is_there(flask_app, db_session):
+def test_pretalx_is_switched_on_when_there_is_a_source_for_it(flask_app, db_session):
     from sqlalchemy import text
     from application.models import Plugin
     db_session.query(Plugin).delete()
-    # (a database migrated by the core's own migrations has this table; the test database was built from the models)
-    db_session.execute(text("CREATE TABLE IF NOT EXISTS pretalx_api_url (id INTEGER PRIMARY KEY, name VARCHAR(255) NOT NULL, "
-                            "url TEXT NOT NULL, polling_enabled BOOLEAN NOT NULL DEFAULT FALSE, polling_interval INTEGER NOT NULL DEFAULT 300, "
-                            "last_success DATETIME, last_failure DATETIME, is_valid BOOLEAN)"))
-    db_session.execute(text("INSERT INTO pretalx_api_url (name, url, polling_enabled, polling_interval) VALUES ('x', 'https://x', FALSE, 300)"))
+    db_session.execute(text("INSERT INTO api_source (name, adapter, url, polling_enabled, polling_interval) "
+                            "VALUES ('x', 'pretalx', 'https://x', FALSE, 300)"))
     db_session.commit()
     loader.reconcile(flask_app.db, host_version='1.0.0', write=True)
     row = db_session.get(Plugin, 'displayhive.pretalx')

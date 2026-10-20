@@ -31,6 +31,7 @@ from application.admin.authproviders.sockethandlers import register_admin_authpr
 from application.admin.rights.sockethandlers import register_admin_rights_handlers
 from application.admin.help.sockethandlers import register_admin_help_handlers
 from application.admin.plugins.sockethandlers import register_admin_plugin_handlers
+from application.admin.apisources.sockethandlers import register_admin_apisources_handlers
 
 
 def register_all_handlers(socketio, app, db):
@@ -66,3 +67,4 @@ def register_all_handlers(socketio, app, db):
     register_admin_rights_handlers(socketio, app, db)
     register_admin_help_handlers(socketio, app, db)
     register_admin_plugin_handlers(socketio, app, db)
+    register_admin_apisources_handlers(socketio, app, db)

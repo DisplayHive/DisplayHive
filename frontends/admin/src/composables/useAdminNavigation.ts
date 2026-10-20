@@ -49,7 +49,9 @@ const ADMIN_GROUPS: NavGroup[] = [
   {
     label: 'Integrations',
     icon: 'pi pi-share-alt',
-    items: [],     // the integrations that are switched on add their page here (see plugins/types.ts)
+    items: [
+      { label: 'API Sources', icon: 'pi pi-link', path: '/apisources', allowed: (can) => can('apisources.page') || can('apisources.manage') },
+    ],     // the integrations that are switched on add their page here (see plugins/types.ts)
   },
   {
     label: 'System',
@@ -96,6 +98,7 @@ const PAGES: Record<string, { title: string; icon: string }> = {
   matrix: { title: 'Matrix', icon: 'pi pi-th-large' },
   importexport: { title: 'Im-/Export', icon: 'pi pi-database' },
   alerting: { title: 'Alerting', icon: 'pi pi-bell' },
+  apisources: { title: 'API Sources', icon: 'pi pi-link' },
   plugins: { title: 'Plugins', icon: 'pi pi-box' },
   users: { title: 'Users & Rights', icon: 'pi pi-users' },
 }

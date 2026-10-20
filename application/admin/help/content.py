@@ -55,6 +55,8 @@ PAGE_HELP = [
      'See at a glance which content is assigned to which screens across your whole device fleet.'),
     ('page.importexport', 'page', 'importexport', None, None,
      'Back up your configuration or move content, designs, and settings between DisplayHive installations.'),
+    ('page.apisources', 'page', 'apisources', None, None,
+     'Addresses of JSON APIs (a conference schedule, the weather, departures) that content shows live data from. DisplayHive fetches them in the background and keeps the last good answer.'),
     ('page.alerting', 'page', 'alerting', None, None,
      'Configure alerts that notify you when devices go offline or other important events occur.'),
     ('page.users', 'page', 'users', None, None,

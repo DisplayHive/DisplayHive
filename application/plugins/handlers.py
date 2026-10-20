@@ -48,6 +48,11 @@ class FieldHandler:
     #: again when that changes: ``'design'`` (the active Design) and/or ``'media'`` (the media library).
     depends_on: tuple = ()
 
+    def api_source_id(self, values: dict, field_name: str) -> Optional[int]:
+        """The API source (``ApiSource.id``) this field shows data from, or ``None`` when it uses none. A handler
+        that shows API data answers this so the content is rendered again whenever that source fetched new data."""
+        return None
+
     def render(self, rc: RenderContext) -> Optional[str]:
         """The field's HTML. Return ``None`` to leave the stored value as it is (plain pass-through)."""
         return None

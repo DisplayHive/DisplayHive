@@ -10,8 +10,9 @@
  * expects) rather than mirroring the wire format either caller happens to
  * store it in — each caller adapts its own storage to/from this shape.
  */
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { usePluginSocket } from '@/composables/usePluginSocket'
+import { useApiSources } from '@/composables/useApiSources'
 import { PLUGIN_ID } from './pluginId'
 import type { PretalxTableValue } from './pretalxTable'
 import type { OptionFlags } from '@/utils/content/optionFlags'
@@ -52,27 +53,11 @@ const toggleFlag = (key: string, kind: 'locked' | 'hidden') => {
   emit('update:optionFlags', { ...props.optionFlags, [key]: { ...current, [kind]: !current[kind] } })
 }
 
-const { rawCall, onPush, offPush } = usePluginSocket(PLUGIN_ID)
+const { rawCall } = usePluginSocket(PLUGIN_ID)
 
-interface PretalxApiUrlOption {
-  id: number
-  name: string
-  url: string
-  is_valid: boolean | null
-  has_cache: boolean
-}
-const pretalxApiUrls = ref<PretalxApiUrlOption[]>([])
+// The schedules are API sources of the kind "pretalx" (managed on the API Sources page, application/apisources/).
+const { sources: pretalxApiUrls } = useApiSources('pretalx', { quiet: true })
 const pretalxRoomsCache = ref<Record<string, string[]>>({})
-
-const handlePretalxUrls = (data: { urls?: PretalxApiUrlOption[] }) => {
-  pretalxApiUrls.value = (data?.urls || []).map((u) => ({
-    id: u.id,
-    name: u.name,
-    url: u.url,
-    is_valid: u.is_valid,
-    has_cache: u.has_cache,
-  }))
-}
 
 async function fetchPretalxRooms(urlId: string) {
   if (!urlId || urlId in pretalxRoomsCache.value) return
@@ -94,14 +79,6 @@ const isRoomSelected = (room: string): boolean =>
   props.modelValue.roomname.split(',').map(r => r.trim()).includes(room)
 
 watch(() => props.modelValue.url, (urlId) => { if (urlId) fetchPretalxRooms(urlId) }, { immediate: true })
-
-onMounted(async () => {
-  onPush('urls', handlePretalxUrls)
-  try { handlePretalxUrls(await rawCall<{ urls?: PretalxApiUrlOption[] }>('get_urls')) } catch { /* not connected yet */ }
-})
-onUnmounted(() => {
-  offPush('urls', handlePretalxUrls)
-})
 
 // --- Event-field / tracklist-column list editors (same "key|Label,key|Label" format) ---
 interface ColumnRow { key: string; label: string }
@@ -203,15 +180,15 @@ const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
   <div class="pretalx-table-editor">
     <div class="pretalx-option-row">
       <div class="field">
-        <label>{{ label || 'API Endpoint' }}</label>
+        <label>{{ label || 'Pretalx schedule' }}</label>
         <Select
           :modelValue="modelValue.url"
           @update:modelValue="(v: string) => patch({ url: v })"
           :options="pretalxApiUrls.map(u => ({ label: u.name + (u.has_cache ? '' : ' ⚠ no cache'), value: String(u.id) }))"
           optionLabel="label"
           optionValue="value"
-          placeholder="— select API endpoint —"
-          emptyMessage="No Pretalx API URLs configured"
+          placeholder="— select a Pretalx schedule —"
+          emptyMessage="No Pretalx schedule yet — add one on the API Sources page"
           :disabled="isFieldLocked('url')"
           class="w-full"
         />

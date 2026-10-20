@@ -13,11 +13,19 @@ said so in the result). Nothing in a plugin's data is known to the rest of the i
 
 import logging
 
+from application.apisources.data import ApiSourcesData
 from application.plugins.registry import registry
 
 logger = logging.getLogger(__name__)
 
 KEY_PREFIX = 'plugin:'
+
+_core_sections = {section.id: ('core', section) for section in (ApiSourcesData(),)}
+
+
+def all_sections() -> dict:
+    """``{section id: (owner, DataSection)}``: the core's own (API sources) and those of the loaded plugins."""
+    return {**registry.sections(), **_core_sections}
 
 
 def key_of(section_id: str) -> str:
@@ -27,7 +35,7 @@ def key_of(section_id: str) -> str:
 def export_manifest(db) -> tuple:
     """``(entries, labels)``: ``{key: [{uuid, id, label}]}`` for the tree, and ``{key: section label}``."""
     entries, labels = {}, {}
-    for section_id, (_plugin, section) in sorted(registry.sections().items()):
+    for section_id, (_plugin, section) in sorted(all_sections().items()):
         try:
             items = section.items(db)
         except Exception:
@@ -41,7 +49,7 @@ def export_manifest(db) -> tuple:
 def export_sections(db, selection) -> dict:
     """The ``plugin_data`` block of an export. ``selection`` is the export's ``{key: [uuid]}`` or ``None`` (everything)."""
     out = {}
-    for section_id, (plugin_id, section) in sorted(registry.sections().items()):
+    for section_id, (plugin_id, section) in sorted(all_sections().items()):
         key = key_of(section_id)
         if selection is None:
             uuids = None
@@ -63,7 +71,7 @@ def import_manifest(db, data: dict) -> tuple:
     """``(entries, labels)`` for the import tree: the file's plugin data that this instance can take."""
     entries, labels = {}, {}
     for section_id, block in sorted((data.get('plugin_data') or {}).items()):
-        known = registry.sections().get(section_id)
+        known = all_sections().get(section_id)
         if known is None or not isinstance(block, dict):
             continue
         section = known[1]
@@ -86,7 +94,7 @@ def import_sections(db, data: dict, selection, mode: str, conflict_resolution) -
     counts, skipped = {}, []
     default = conflict_resolution.get('default', 'skip') if isinstance(conflict_resolution, dict) else (conflict_resolution or 'skip')
     for section_id, block in (data.get('plugin_data') or {}).items():
-        known = registry.sections().get(section_id)
+        known = all_sections().get(section_id)
         if known is None:
             skipped.append(section_id)
             continue

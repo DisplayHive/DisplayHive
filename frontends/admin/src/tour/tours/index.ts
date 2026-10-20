@@ -14,6 +14,7 @@ import { usersTour } from './users'
 import { importExportTour } from './importexport'
 import { alertingTour } from './alerting'
 import { pluginsTour } from './plugins'
+import { apiSourcesTour } from './apiSources'
 
 export const TOURS: TourDefinition[] = [
   dashboardTour,
@@ -30,6 +31,7 @@ export const TOURS: TourDefinition[] = [
   importExportTour,
   alertingTour,
   pluginsTour,
+  apiSourcesTour,
 ]
 
 /** The tours of the host and of the plugins that are switched on. */

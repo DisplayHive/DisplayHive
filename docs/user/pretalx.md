@@ -13,15 +13,15 @@ displays at conferences.
 
 ## Configuring a source
 
-On the **Pretalx** page (*Admin → Integrations → Pretalx*, `/pretalx`):
+On the **API Sources** page (*Admin → Integrations → API Sources*, see [API sources](api-sources.md)):
 
-1. Add a **Pretalx API URL**: a name plus the schedule URL (`schedule.json` /
+1. Add a source of the kind **Pretalx schedule**: a name plus the schedule URL (`schedule.json` /
    widget URL) for the event.
-2. DisplayHive validates it with a test fetch.
+2. DisplayHive validates it with a test fetch; an answer that is not a Pretalx schedule marks it invalid.
 3. Optionally enable **polling** with an interval (minimum 30 seconds) so
    the schedule refreshes automatically in the background.
 
-Global display settings are also configured on this page: time format, an
+On the **Pretalx** page (*Admin → Integrations → Pretalx*, `/pretalx`) the display settings are configured: time format, an
 "end of day" cutoff, the text shown for "no session running" / "coming up
 next" / invalid data, and an optional simulated date/time for previewing how
 the schedule will look at a future point.
@@ -49,7 +49,7 @@ Create a **Content Type** (see
 a field using the **Pretalx Table** handler. When creating content of that
 type, pick:
 
-- which Pretalx URL/room to pull from,
+- which Pretalx schedule (API source)/room to pull from,
 - a room name filter,
 - how many sessions to show,
 - which schedule fields/columns to display,

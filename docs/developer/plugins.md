@@ -32,7 +32,7 @@ installed plugin replaces a bundled one of the same id when its version is highe
   "requires_host": ">=1.0.0",
   "preinstalled": false,
   "description": "…", "author": "…", "license": "MIT", "homepage": "https://…",
-  "provides": { "fieldhandlers": ["weather"] },
+  "provides": { "fieldhandlers": ["weather"], "apiadapters": ["weather"] },
   "backend": "backend",
   "admin": "admin/index.js",
   "screen": "screen/index.js",
@@ -51,7 +51,7 @@ installed plugin replaces a bundled one of the same id when its version is highe
   unless something already needs it (a field using one of its handlers, rows in a table it `adopts_tables`).
 * `rights` — every id starts with the plugin's id. They appear in the Groups & Rights page like the host's.
 * `adopts_tables` — tables that older versions created in the core and that now belong to the plugin
-  (Pretalx). Rows in them switch the plugin on when an instance is upgraded.
+  (Pretalx's display texts). Rows in them switch the plugin on when an instance is upgraded.
 * `requires_python_packages` — Python packages the plugin imports that the server must have (`name` or `name>=1.2`; `>=`, `>`,
   `<=`, `<`, `==`). DisplayHive **never installs packages while it runs** (the Docker image has no pip, the NixOS package is read-only):
   a plugin may use what the server ships. The list is checked when the plugin is installed and loaded and shown on the
@@ -188,6 +188,42 @@ Trust: there is **no signature**. A download needs a SHA-256 checksum (the catal
 the file is the one published, not that it is harmless.
 
 Command line: `flask dh plugins list | enable | disable | install | remove`.
+
+## API sources
+
+Content that shows data from a JSON API does not fetch it. The core keeps the addresses as **API sources**
+(`application/apisources/`, the *API Sources* page; `ApiSource` / `ApiCache`), fetches them in the background through
+`application.security.net`, keeps the last good answer and renders the content again after every fetch. A plugin only
+says what its API looks like and reads the cache:
+
+```python
+from application.apisources.adapters import ApiAdapter
+from application.apisources.service import read_cache
+
+class WeatherAdapter(ApiAdapter):
+    id = 'weather'                                  # declared under provides.apiadapters
+    label = 'Weather service'
+    url_example = 'https://api.example.org/forecast?city=…'
+    def validate(self, data):                       # raise ValueError('why') if this is not that API
+        if 'forecast' not in data:
+            raise ValueError('No forecast in the answer')
+
+class Weather(FieldHandler):
+    id = 'weather'
+    def api_source_id(self, values, field_name):    # which source this field shows: renders it again after a fetch
+        return int(values[field_name]) if str(values.get(field_name, '')).isdigit() else None
+    def render(self, rc):
+        data = read_cache(rc.db, rc.value)          # the decoded last answer, or None
+        …
+
+def register(api):
+    api.apiadapters.add(WeatherAdapter())
+    api.fieldhandlers.add(Weather())
+```
+
+The field's editor lists the sources of its adapter with `useApiSources('weather')` (`@/composables/useApiSources`).
+A source of an adapter whose plugin is off is still fetched as plain JSON; a plugin with `provides.apiadapters` is
+switched on automatically when sources of its adapter exist. There are no credentials yet: addresses are public.
 
 ## Export and import
 

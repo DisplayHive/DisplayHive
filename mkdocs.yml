@@ -66,6 +66,7 @@ nav:
       - Layouts, designs, content types & content: user/content-and-templates.md
       - Screens, devices & groups: user/screens-devices-groups.md
       - Plugins: user/plugins.md
+      - API sources: user/api-sources.md
       - Pretalx integration: user/pretalx.md
       - Alerting: user/alerting.md
       - Import & export: user/import-export.md

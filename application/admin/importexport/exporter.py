@@ -16,7 +16,7 @@ from .registry import ENTITY_TYPES, get_model
 
 logger = logging.getLogger(__name__)
 
-EXPORT_VERSION = 12  # bumped from 11: 'plugin_data' (what plugins own). 11: content elements carry 'recurrence' (weekly windows); 10 added 'system_settings'.
+EXPORT_VERSION = 13  # bumped from 12: 'plugin_data' can hold the core's 'apisources' section. 12: 'plugin_data' (what plugins own). 11: content elements carry 'recurrence' (weekly windows); 10 added 'system_settings'.
 
 # Export — one row-serialiser per entity type, filtered to a resolved id set.
 # ---------------------------------------------------------------------------

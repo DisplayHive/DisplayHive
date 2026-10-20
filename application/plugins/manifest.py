@@ -27,6 +27,7 @@ class Manifest:
     requires_host: str = ''
     preinstalled: bool = False
     fieldhandlers: tuple = ()
+    apiadapters: tuple = ()           # ids of the API adapters it provides (see application/apisources)
     backend: str = ''                 # folder (relative to the plugin) of the Python package
     admin: str = ''                   # ES module for the admin
     screen: str = ''                  # ES module for the screens
@@ -122,6 +123,9 @@ def parse_manifest(data, directory: Path = None) -> Manifest:
     handlers = provides.get('fieldhandlers') or []
     if not isinstance(handlers, list) or not all(isinstance(h, str) and _HANDLER_ID.match(h) for h in handlers):
         raise PluginError(f'{plugin_id}: "provides.fieldhandlers" must be a list of handler ids like countdown')
+    adapters = provides.get('apiadapters') or []
+    if not isinstance(adapters, list) or not all(isinstance(a, str) and _HANDLER_ID.match(a) for a in adapters):
+        raise PluginError(f'{plugin_id}: "provides.apiadapters" must be a list of adapter ids like pretalx')
     if kind == 'fieldhandler' and len(handlers) != 1:
         raise PluginError(f'{plugin_id}: a field handler plugin provides exactly one handler')
     rights = _rights(plugin_id, data.get('rights') or [])
@@ -134,6 +138,7 @@ def parse_manifest(data, directory: Path = None) -> Manifest:
         requires_host=_text(data, 'requires_host', required=False),
         preinstalled=bool(data.get('preinstalled', False)),
         fieldhandlers=tuple(handlers),
+        apiadapters=tuple(adapters),
         backend=_relative(_text(data, 'backend', required=False), 'backend'),
         admin=_relative(_text(data, 'admin', required=False), 'admin'),
         screen=_relative(_text(data, 'screen', required=False), 'screen'),

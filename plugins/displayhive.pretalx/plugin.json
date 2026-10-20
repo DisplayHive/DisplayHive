@@ -2,13 +2,16 @@
   "id": "displayhive.pretalx",
   "name": "Pretalx",
   "kind": "integration",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "plugin_api": 1,
   "requires_host": ">=1.0.0",
   "preinstalled": false,
   "provides": {
     "fieldhandlers": [
       "pretalx_table"
+    ],
+    "apiadapters": [
+      "pretalx"
     ]
   },
   "backend": "backend",
@@ -25,12 +28,10 @@
     {
       "id": "displayhive.pretalx.manage",
       "group": "pretalx",
-      "label": "Manage Pretalx settings / API URLs"
+      "label": "Manage Pretalx display texts"
     }
   ],
   "adopts_tables": [
-    "pretalx_api_url",
-    "pretalx_api_cache",
     "pretalx_settings"
   ],
   "migrations": "migrations"

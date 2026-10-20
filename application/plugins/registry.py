@@ -25,6 +25,7 @@ class PluginRegistry:
         self._sections: dict[str, tuple] = {}                         # data section id -> (plugin id, DataSection)
         self._failures: dict[str, str] = {}                            # plugin id -> why it could not be loaded
         self._help: dict[str, tuple] = {}                              # help topic key -> (plugin id, topic dict)
+        self._adapters: dict[str, tuple] = {}                          # API adapter id -> (plugin id, ApiAdapter)
         self._warned: set = set()
         self._retired: list = []                                      # (plugin id, version) unloaded, code still in memory
 
@@ -43,6 +44,23 @@ class PluginRegistry:
                 raise ValueError(f'The field handler "{handler.id}" already belongs to {taken[0]}')
             self._handlers[handler.id] = (plugin_id, handler)
             self._warned.discard(handler.id)
+
+    def add_apiadapter(self, plugin_id: str, adapter) -> None:
+        with self._lock:
+            taken = self._adapters.get(adapter.id)
+            if taken is not None and taken[0] != plugin_id:
+                raise ValueError(f'The API adapter "{adapter.id}" already belongs to {taken[0]}')
+            self._adapters[adapter.id] = (plugin_id, adapter)
+
+    def apiadapter(self, adapter_id: str):
+        with self._lock:
+            entry = self._adapters.get(adapter_id)
+        return entry[1] if entry else None
+
+    def apiadapters(self) -> dict:
+        """``{adapter id: ApiAdapter}`` of the loaded plugins."""
+        with self._lock:
+            return {a: entry[1] for a, entry in self._adapters.items()}
 
     def add_route(self, plugin_id: str, subpath: str, methods, view) -> None:
         with self._lock:
@@ -81,6 +99,8 @@ class PluginRegistry:
             hooks = self._hooks.pop(plugin_id, [])
             for handler_id in [h for h, (owner, _) in self._handlers.items() if owner == plugin_id]:
                 del self._handlers[handler_id]
+            for key in [k for k, (owner, _) in self._adapters.items() if owner == plugin_id]:
+                del self._adapters[key]
             for key in [k for k in self._routes if k[0] == plugin_id]:
                 del self._routes[key]
             for key in [k for k in self._events if k[0] == plugin_id]:
@@ -121,6 +141,7 @@ class PluginRegistry:
     def clear(self) -> None:
         with self._lock:
             self._handlers.clear()
+            self._adapters.clear()
             self._plugins.clear()
             self._routes.clear()
             self._events.clear()

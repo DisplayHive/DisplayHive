@@ -140,6 +140,8 @@ def start_background_tasks(app, db, socketio, paths) -> None:
     backups, copied files). The backfill only renders what's missing, so it's
     cheap on every start after the first."""
     socketio.start_background_task(screen_log_retention_loop, app, db, socketio)
+    from application.apisources import service as apisources
+    apisources.start_polling(app, db, socketio)
     if app.config['BACKUP_SETTINGS'].interval_hours > 0 or app.config['BACKUP_SETTINGS'].media_interval_days > 0:
         socketio.start_background_task(backup_loop, app, db, socketio)
     media_renditions.schedule_backfill(socketio, app, db, paths.media, paths.media_renditions)

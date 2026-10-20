@@ -9,6 +9,13 @@ they are called out under **Breaking changes**.
 
 ### Added
 
+- **API sources:** the addresses of JSON APIs that content shows live data from are now a core feature with a page
+  of their own (*Admin → Integrations → API Sources*) instead of being part of the Pretalx plugin, so future
+  API-driven content (weather, public transport, …) can use them. DisplayHive fetches every source in the
+  background (optionally polling), keeps the last good answer and renders the content that uses it again. A plugin
+  brings an *API adapter* (`api.apiadapters.add`, `provides.apiadapters` in `plugin.json`) that says what its API
+  looks like, plus its field handler (`FieldHandler.api_source_id`); *Generic JSON* works for any address. New
+  rights `apisources.page` / `apisources.manage`.
 - **A clearer Settings page:** a list of sections at the left (General, Time & screens, Icons, Sign-in, Security) and
   the open one next to it, like the Design editor, instead of one long column of cards. The open section is in the
   address (`/settings?section=icons`). The list is a shared component (`SectionNav`), also used by the Design editor.
@@ -42,6 +49,11 @@ they are called out under **Breaking changes**.
 
 ### Changed
 
+- **Pretalx is an API adapter now:** its schedules are API sources of the kind *Pretalx schedule*; the Pretalx page
+  keeps only the display texts and times. On upgrade the tables `pretalx_api_url` / `pretalx_api_cache` become
+  `api_source` / `api_cache` (existing content keeps working: same numbers), and whoever held the Pretalx rights also
+  gets the API sources rights. Export files carry sources in a block of their own (`export_version` 13); older files
+  with Pretalx addresses are still imported. Pretalx plugin 1.1.0.
 - **Screens are updated, not reloaded:** saving the active Design, changing a container's design in the Layout editor,
   editing a gradient it uses, deleting it, and changing a screen's rotation or aspect ratio now update the screens in
   place (they get the new content snapshot and device config, a turned screen adapts its Design and content again).

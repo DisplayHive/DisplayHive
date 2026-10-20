@@ -114,6 +114,11 @@ const router = createRouter({
       component: () => import('../views/ImportExportView.vue'),
     },
     {
+      path: '/apisources',
+      name: 'apisources',
+      component: () => import('../views/ApiSourcesView.vue'),
+    },
+    {
       path: '/plugins',
       name: 'plugins',
       component: () => import('../views/PluginsView.vue'),
