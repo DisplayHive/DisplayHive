@@ -11,7 +11,8 @@ test.setTimeout(120_000)
 
 const PAGES = [
   '', '/content', '/screens', '/devices', '/designs', '/layouts', '/media', '/users', '/settings', '/logger',
-  '/contenttypes', '/matrix', '/plugins', '/account',
+  '/contenttypes', '/matrix', '/plugins', '/account', '/screengroups', '/alerting', '/importexport', '/rights',
+  '/layouts/new', '/content/new', '/tour', '/demo',
 ]
 
 async function open(page: import('@playwright/test').Page, backendUrl: string, path: string) {

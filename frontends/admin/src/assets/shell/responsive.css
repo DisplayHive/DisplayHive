@@ -381,6 +381,17 @@
     padding: 0.5rem;
   }
 
+  /* "Nothing here" is a message, not a card; it is not shown at all when it has no text. */
+  .p-datatable.stack-on-phone .p-datatable-tbody > tr:has(> td[colspan]) {
+    border: 0;
+    background: transparent !important;
+    padding: 0;
+  }
+
+  .p-datatable.stack-on-phone .p-datatable-tbody > tr > td[colspan]:empty {
+    display: none;
+  }
+
   .p-datatable.stack-on-phone .p-datatable-tbody > tr > td .action-buttons {
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -406,6 +417,12 @@
   .content-edit-columns .content-edit-form,
   .content-edit-columns .content-edit-preview {
     width: 100%;
+  }
+
+  /* the form's own side margins (a dialog's content padding) are too much on a phone */
+  .content-edit-form .dialog-content {
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
   }
 
   .content-edit-columns .content-edit-preview {

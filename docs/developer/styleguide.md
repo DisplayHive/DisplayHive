@@ -446,7 +446,7 @@ width: `breakpoint="768px"` in `AppHeader.vue`). Rules:
 - **Banners are one line each**; the long text of the critical security block is a `<details>` that starts folded on a
   phone (`AppBanners.vue`), and banners scroll away with the page instead of staying fixed.
 - **No page may be wider than the screen**: rows of filters and buttons need `flex-wrap: wrap`; a wide table scrolls
-  inside its own wrapper, never the page (`e2e/specs/mobile.spec.ts` checks fourteen pages at 390px).
+  inside its own wrapper, never the page (`e2e/specs/mobile.spec.ts` checks eighteen pages at 390px).
 - **Touch targets** are at least 40px high (36px for small buttons).
 - **Nothing is fixed over the content** on a phone: the version line is part of the page flow.
 - **Tables become cards** up to 640px: a `<DataTable class="stack-on-phone">` draws each row as a card (the first labelled
@@ -457,6 +457,9 @@ width: `breakpoint="768px"` in `AppHeader.vue`). Rules:
 - **Dialogs are sheets from the bottom** up to 768px: full width, at most 92% of the screen high, the content scrolls and
   the footer buttons stay in view. Do not set a dialog's size with `!important` yourself.
 - **Content edit** shows the form first and the preview under it (the preview width of Settings is for the desktop).
+- **Wide editors stack**: the Layout editor's sidebar goes under the canvas (still made for a mouse), the Content type's
+  field table becomes small blocks, the Matrix keeps its table inside a scrolling frame. A new two-column page needs the
+  same `@media (max-width: 768px)` rule in its own style block.
 - **No card inside a card** in tab panels on a phone (`.p-tabpanels .p-card` loses its frame).
 
 ## Dark mode

@@ -565,4 +565,27 @@ const saveContentType = async (keepOpen = false) => {
 .dark-mode .tagconfig-header {
   background: var(--p-surface-800, #1e293b);
 }
+
+/* A phone: the field table cannot be five columns wide. Each field is a small block: the grip, its container and the
+   remove button on top, the title and the handler under them, full width. */
+@media (max-width: 768px) {
+  .tagconfig-header {
+    display: none;
+  }
+
+  .tagconfig-row {
+    grid-template-columns: 28px 1fr 40px;
+    grid-template-areas:
+      "drag container preset"
+      "title title title"
+      "type type type";
+    row-gap: 0.4rem;
+  }
+
+  .tagconfig-row .tagconfig-col-drag { grid-area: drag; }
+  .tagconfig-row .tagconfig-col-container { grid-area: container; }
+  .tagconfig-row .tagconfig-col-title { grid-area: title; }
+  .tagconfig-row .tagconfig-col-type { grid-area: type; }
+  .tagconfig-row .tagconfig-col-preset { grid-area: preset; }
+}
 </style>

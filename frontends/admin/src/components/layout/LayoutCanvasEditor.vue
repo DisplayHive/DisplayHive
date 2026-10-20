@@ -73,4 +73,25 @@ defineExpose({
   flex-direction: column;
   gap: 0.75rem;
 }
+
+/* A phone: the sidebar goes under the canvas instead of beside it (the editor itself is made for a mouse; this only
+   keeps the page from growing wider than the screen). */
+@media (max-width: 900px) {
+  .layout-editor {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .editor-main,
+  .editor-right-column {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .editor-right-column {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
 </style>

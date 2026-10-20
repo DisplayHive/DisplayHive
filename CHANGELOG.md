@@ -14,8 +14,9 @@ they are called out under **Breaking changes**.
   is compact, filter rows wrap instead of widening the page (Screens, Settings and Logger no longer scroll sideways),
   buttons are finger-sized and the version line no longer covers the page. Lists (Screens, Devices, Content, Users,
   Groups, Layouts, Content types, Designs, Screen groups) are cards on a phone instead of a table with hidden columns,
-  dialogs are sheets from the bottom, the content editor shows its preview under the form and tab pages lose the card
-  inside the card.
+  dialogs are sheets from the bottom, the content editor shows its preview under the form, tab pages lose the card
+  inside the card, the content type's field table and the Layout editor's sidebar stack, and no page is wider than the
+  screen any more.
 - **Missing media in the screen's debug panel:** the panel lists every picture, video, audio file or stylesheet image
   that could not be loaded, with the name of the content (and container) that asked for it; the status indicator's
   `mim` tooltip and the screen log name them too. A missing smaller copy of an image is no longer reported as missing

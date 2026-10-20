@@ -371,4 +371,16 @@ const refreshData = () => {
   background: var(--p-surface-800, #1e293b);
 }
 
+
+/* A phone: the text on its own line, the counters and the refresh button under it; the table scrolls in its frame. */
+@media (max-width: 768px) {
+  .matrix-info-row {
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+  }
+
+  .matrix-info-row .header-actions {
+    flex-wrap: wrap;
+  }
+}
 </style>
