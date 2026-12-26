@@ -129,8 +129,16 @@ jobs:
 
       # The backup tests dump and restore a real database; the tools must be
       # the server's major version (see application/core/backup.py).
+      # The runner's Ubuntu only ships its own PostgreSQL version, so 16 comes from the PostgreSQL project's
+      # repository (PGDG), as in the Dockerfile.
       - name: Install the PostgreSQL 16 client tools
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client-16
+        run: |
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/keyrings/pgdg.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/keyrings/pgdg.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client-16
 
       - name: Migrate the empty database (alembic upgrade head)
         run: alembic upgrade head
