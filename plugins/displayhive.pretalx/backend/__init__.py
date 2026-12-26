@@ -1,6 +1,7 @@
-"""Pretalx: conference schedules from a Pretalx API as list, current/next session, event day or track list.
+"""Conference Schedule: schedules from Pretalx or a c3voc "schedule v2" address (CCC Hub) as list, current/next
+session, event day or track list. The ids (plugin, handler, adapter, rights, table) still say ``pretalx``.
 
-The plugin brings its field handler (``pretalx_table``), its API adapter (``pretalx``: a Pretalx schedule is an API
+The plugin brings its field handler (``pretalx_table``), its API adapter (``pretalx``: a schedule is an API
 source of the core, which fetches and caches it), its page for the display texts (admin/), the events that page talks
 to (events.py), its table (models.py, adopted from older versions of DisplayHive) and its rights (plugin.json).
 """
@@ -18,13 +19,15 @@ logger = logging.getLogger(__name__)
 
 class PretalxAdapter(ApiAdapter):
     id = 'pretalx'
-    label = 'Pretalx schedule'
-    description = 'The schedule of a conference from the Pretalx API (…/schedule/widget/v2.json).'
+    label = 'Conference schedule'
+    description = 'The schedule of a conference: Pretalx schedule.json or schedule v2 (CCC Hub, schedule.v2.json).'
     url_example = 'https://pretalx.example.org/event/schedule/widgets/schedule.json'
 
     def validate(self, data):
-        if not isinstance(data, dict) or not isinstance((data.get('schedule') or {}).get('conference'), dict):
-            raise ValueError('This does not look like a Pretalx schedule (no schedule.conference in the answer)')
+        schedule = data.get('schedule') if isinstance(data, dict) else None
+        if not isinstance(schedule, dict) or not isinstance(schedule.get('conference'), dict):
+            raise ValueError('This does not look like a conference schedule from Pretalx or Hub '
+                             '(no schedule.conference in the answer)')
 
 
 class Handler(FieldHandler):
@@ -118,5 +121,5 @@ def register(api):
     api.fieldhandlers.add(Handler())
     api.apiadapters.add(PretalxAdapter())
     api.data.add(PretalxData())
-    api.help.add('page.pretalx', 'Connect to a Pretalx conference schedule to automatically display session and talk information.')
+    api.help.add('page.pretalx', 'Connect to a conference schedule from Pretalx or the CCC Hub to automatically display session and talk information.')
     register_events(api)

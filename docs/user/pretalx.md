@@ -1,32 +1,49 @@
-# Pretalx integration
+# Conference Schedule
 
-!!! note "Pretalx is a plugin"
+!!! note "Conference Schedule is a plugin (formerly Pretalx)"
     The integration ships with DisplayHive but is **off** on a new installation: switch it on under
     *Admin → System → Plugins* (see [Plugins](plugins.md)). An instance that used Pretalx before it became a
     plugin has it switched on automatically on upgrade, with its addresses, settings and rights unchanged.
-    While it is off the Pretalx page and the *Pretalx Table* field handler are not offered, and content that uses
+    While it is off the Conference Schedule page and the *Schedule Table* field handler are not offered, and content that uses
     the handler shows that field empty.
 
 DisplayHive can pull a conference schedule from a [Pretalx](https://pretalx.com/)
-instance and render it as live content — useful for "next up in this room"
+instance, or from the CCC Hub (c3voc "schedule v2"), and render it as live content — useful for "next up in this room"
 displays at conferences.
 
 ## Configuring a source
 
 On the **API Sources** page (*Admin → Integrations → API Sources*, see [API sources](api-sources.md)):
 
-1. Add a source of the kind **Pretalx schedule**: a name plus the schedule URL (`schedule.json` /
-   widget URL) for the event.
-2. DisplayHive validates it with a test fetch; an answer that is not a Pretalx schedule marks it invalid.
+1. Add a source of the kind **Conference schedule**: a name plus the schedule URL for the event (see
+   [Formats](#formats)).
+2. DisplayHive validates it with a test fetch; an answer that is not a schedule marks it invalid.
 3. Optionally enable **polling** with an interval (minimum 30 seconds) so
    the schedule refreshes automatically in the background.
 
-On the **Pretalx** page (*Admin → Integrations → Pretalx*, `/pretalx`) the display settings are configured: time format, an
+On the **Conference Schedule** page (*Admin → Integrations → Conference Schedule*, `/pretalx`) the display settings are configured: time format, an
 "end of day" cutoff, the text shown for "no session running" / "coming up
 next" / invalid data, and an optional simulated date/time for previewing how
 the schedule will look at a future point.
 
-## Where Pretalx may be
+## Formats
+
+Both are read by the same source kind; DisplayHive recognises the format from the answer.
+
+| Format | Typical address |
+|---|---|
+| Pretalx / frab `schedule.json` | `https://pretalx.example.org/event/schedule/export/schedule.json` |
+| c3voc [schedule v2](https://c3voc.de/schedule/schema2.json) (CCC Hub) | `https://fahrplan.events.ccc.de/congress/2026/schedules/fahrplan.v2.json` |
+
+With schedule v2:
+
+- Room filters and track names are those of the schedule; pick rooms again after switching a field to another source.
+- Texts given in several languages are shown in the talk's (first) language, else English.
+- Cancelled and draft sessions and breaks are left out.
+- A track's colour is its *light* colour.
+- Days at a CCC event run past midnight: set the end of day to `06:00`.
+
+## Where the server may be
 
 DisplayHive fetches the address you enter from the server, so it does not
 connect to addresses inside your own network by default — otherwise whoever can
@@ -46,10 +63,10 @@ provider addresses.
 
 Create a **Content Type** (see
 [Layouts, designs, content types & content](content-and-templates.md)) with
-a field using the **Pretalx Table** handler. When creating content of that
+a field using the **Schedule Table** handler. When creating content of that
 type, pick:
 
-- which Pretalx schedule (API source)/room to pull from,
+- which schedule (API source)/room to pull from,
 - a room name filter,
 - how many sessions to show,
 - which schedule fields/columns to display,
@@ -57,4 +74,4 @@ type, pick:
 - toggles like "show author under title" or "group by day".
 
 The content re-renders and pushes to screens automatically every time the
-Pretalx source is successfully re-fetched — no manual refresh needed.
+schedule source is successfully re-fetched — no manual refresh needed.

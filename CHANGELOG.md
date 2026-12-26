@@ -9,6 +9,9 @@ they are called out under **Breaking changes**.
 
 ### Added
 
+- **Conference Schedule reads Hub v2:** the Pretalx plugin, now called *Conference Schedule* (1.2.0; its handler is
+  *Schedule Table*), also reads c3voc "schedule v2" files such as the CCC Hub's `fahrplan.v2.json`, next to Pretalx.
+  Ids, rights and existing content are unchanged.
 - **Departures field:** a plugin (`displayhive.departures`) with a *Departures* field handler and a *Transitous
   departures* API adapter shows the next departures of a public transport stop from `api.transitous.org`.
 - **API sources:** the addresses of JSON APIs that content shows live data from are now a core feature with a page

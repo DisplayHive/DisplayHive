@@ -2,17 +2,17 @@ import type { TourDefinition } from '@/tour/types'
 
 export const pretalxTour: TourDefinition = {
   id: 'pretalx',
-  title: 'Pretalx',
-  description: 'Set the wording and times a Pretalx conference schedule is shown with.',
+  title: 'Conference Schedule',
+  description: 'Set the wording and times a conference schedule is shown with.',
   icon: 'pi pi-calendar',
   category: 'admin',
   steps: [
     {
       route: '/pretalx',
       selector: '[data-tour="pretalx-page"]',
-      title: 'Pretalx',
+      title: 'Conference Schedule',
       description:
-        'An optional integration for conferences using Pretalx. The schedule addresses live on the API Sources page; here you set how the schedule reads on screen.',
+        'An optional integration for conferences: it reads schedules from Pretalx or the CCC Hub. The schedule addresses live on the API Sources page; here you set how the schedule reads on screen.',
       side: 'bottom',
     },
     {

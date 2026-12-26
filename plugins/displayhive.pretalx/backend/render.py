@@ -482,9 +482,10 @@ def _get_pretalx_data(url_id_str: str, db) -> dict:
         return {}
     try:
         from application.apisources.service import read_cache
+        from .formats import normalize
         data = read_cache(db, url_id_str)
         if isinstance(data, dict):
-            return data
+            return normalize(data)
     except Exception:
         logger.exception('failed to load Pretalx cache for id %s', url_id_str)
     return {}

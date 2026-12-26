@@ -24,16 +24,16 @@ const page: PageDef = {
   path: '/pretalx',
   name: 'pretalx',
   component: () => import('./View.vue'),
-  title: 'Pretalx',
+  title: 'Conference Schedule',
   icon: 'pi pi-calendar',
   right: 'displayhive.pretalx.page',
-  menu: { group: 'Integrations', label: 'Pretalx' },
+  menu: { group: 'Integrations', label: 'Conference Schedule' },
 }
 
 export default (host: AdminPluginHost) => {
   host.fieldHandlers.add({
     id: 'pretalx_table',
-    label: 'Pretalx Table',
+    label: 'Schedule Table',
     editor: Editor,
     blankDefault: () => JSON.stringify(blankPretalxTableValue()),
     container: { unpack, pack },

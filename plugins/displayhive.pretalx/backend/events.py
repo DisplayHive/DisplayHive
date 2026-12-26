@@ -11,6 +11,7 @@ The API addresses and their fetching are not here: a Pretalx schedule is an API 
 import logging
 
 from application.apisources.service import read_cache, refresh_content
+from .formats import normalize
 from application.socketio_handlers.actions import Fail, ok
 
 from .models import load_models
@@ -89,7 +90,7 @@ def register_events(api):
     def get_rooms(data=None):
         api.require(PAGE_RIGHT)
         source_id = (data or {}).get('id') if isinstance(data, dict) else None
-        cached = read_cache(db(), source_id) if source_id else None
+        cached = normalize(read_cache(db(), source_id)) if source_id else None
         if not isinstance(cached, dict):
             return ok(rooms=[])
         rooms: set[str] = set()

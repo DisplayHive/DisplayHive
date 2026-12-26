@@ -19,7 +19,7 @@ SETTINGS_UUID = 'settings'
 
 class PretalxData(DataSection):
     id = SECTION_ID
-    label = 'Pretalx display texts'
+    label = 'Conference schedule display texts'
 
     def items(self, db):
         m = load_models()

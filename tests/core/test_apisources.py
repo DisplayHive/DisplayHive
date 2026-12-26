@@ -96,7 +96,7 @@ def add_source(db_session, **kw):
 
 def test_the_generic_adapter_is_always_there_and_plugins_add_theirs(pretalx_on):
     assert [a['id'] for a in adapters.adapter_choices()][:2] == ['generic', 'pretalx']
-    assert adapters.get_adapter('pretalx').label == 'Pretalx schedule'
+    assert adapters.get_adapter('pretalx').label == 'Conference schedule'
 
 
 def test_a_source_of_an_adapter_whose_plugin_is_off_is_read_as_plain_json(flask_app):
@@ -106,7 +106,7 @@ def test_a_source_of_an_adapter_whose_plugin_is_off_is_read_as_plain_json(flask_
 
 def test_an_adapter_rejects_an_answer_that_is_not_its_api(pretalx_on, answer):
     answer.set({'unrelated': 1})
-    with pytest.raises(service.FetchFailed, match='Pretalx'):
+    with pytest.raises(service.FetchFailed, match='conference schedule'):
         service.download('pretalx', 'https://x')
     answer.set({'schedule': {'conference': {'days': []}}})
     assert service.download('pretalx', 'https://x')['schedule']

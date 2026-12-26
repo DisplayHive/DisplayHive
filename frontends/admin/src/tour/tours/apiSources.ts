@@ -26,7 +26,7 @@ export const apiSourcesTour: TourDefinition = {
       selector: '[data-tour="apisources-page"]',
       title: 'API sources',
       description:
-        'Content that shows live data (a Pretalx schedule, later weather or departures) reads it from an API source. DisplayHive fetches the address in the background and keeps the last good answer, so a screen keeps working when the API is down.',
+        'Content that shows live data (a conference schedule, later weather or departures) reads it from an API source. DisplayHive fetches the address in the background and keeps the last good answer, so a screen keeps working when the API is down.',
       side: 'bottom',
     },
     {

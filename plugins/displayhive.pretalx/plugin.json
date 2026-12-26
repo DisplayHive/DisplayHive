@@ -1,8 +1,8 @@
 {
   "id": "displayhive.pretalx",
-  "name": "Pretalx",
+  "name": "Conference Schedule",
   "kind": "integration",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "plugin_api": 1,
   "requires_host": ">=1.0.0",
   "preinstalled": false,
@@ -16,19 +16,19 @@
   },
   "backend": "backend",
   "admin": "admin/index.ts",
-  "description": "Show a conference schedule from a Pretalx API: session lists, what is on now and next, event days, track lists.",
+  "description": "Show a conference schedule from Pretalx or a schedule v2 address (CCC Hub): session lists, what is on now and next, event days, track lists.",
   "author": "DisplayHive",
   "license": "MIT",
   "rights": [
     {
       "id": "displayhive.pretalx.page",
       "group": "pretalx",
-      "label": "View Pretalx page"
+      "label": "View Conference Schedule page"
     },
     {
       "id": "displayhive.pretalx.manage",
       "group": "pretalx",
-      "label": "Manage Pretalx display texts"
+      "label": "Manage schedule display texts"
     }
   ],
   "adopts_tables": [

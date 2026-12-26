@@ -180,15 +180,15 @@ const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
   <div class="pretalx-table-editor">
     <div class="pretalx-option-row">
       <div class="field">
-        <label>{{ label || 'Pretalx schedule' }}</label>
+        <label>{{ label || 'Conference schedule' }}</label>
         <Select
           :modelValue="modelValue.url"
           @update:modelValue="(v: string) => patch({ url: v })"
           :options="pretalxApiUrls.map(u => ({ label: u.name + (u.has_cache ? '' : ' ⚠ no cache'), value: String(u.id) }))"
           optionLabel="label"
           optionValue="value"
-          placeholder="— select a Pretalx schedule —"
-          emptyMessage="No Pretalx schedule yet — add one on the API Sources page"
+          placeholder="— select a conference schedule —"
+          emptyMessage="No conference schedule yet — add one on the API Sources page"
           :disabled="isFieldLocked('url')"
           class="w-full"
         />
@@ -377,7 +377,7 @@ const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
             <InputText
               :modelValue="modelValue.invalid_data_text"
               @update:modelValue="(v: string | undefined) => patch({ invalid_data_text: v ?? '' })"
-              placeholder="Uses global Pretalx setting when empty"
+              placeholder="Uses the global schedule setting when empty"
               :disabled="isFieldLocked('invalid_data_text')"
               class="w-full"
             />

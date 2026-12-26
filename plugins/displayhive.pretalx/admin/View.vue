@@ -53,7 +53,7 @@ onUnmounted(() => {
       <template #content>
         <div class="empty-state">
           <i class="pi pi-lock"></i>
-          <p>You don't have access to the Pretalx page.</p>
+          <p>You don't have access to the Conference Schedule page.</p>
         </div>
       </template>
     </Card>
@@ -61,7 +61,7 @@ onUnmounted(() => {
   <div v-else data-tour="pretalx-page" class="pretalx-view">
     <Message severity="info" :closable="false">
       The schedule addresses are managed on the
-      <router-link to="/apisources">API Sources</router-link> page — add one of the kind "Pretalx schedule" there.
+      <router-link to="/apisources">API Sources</router-link> page — add one of the kind "Conference schedule" there.
     </Message>
     <PretalxTextsCard :settings="pretalxSettings" :can-manage="canManage" />
     <PretalxDateTimeCard :settings="pretalxSettings" :can-manage="canManage" :timezone="previewTimezone" :now="now" />

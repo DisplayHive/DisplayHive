@@ -18,7 +18,7 @@ export const pluginsTour: TourDefinition = {
     {
       selector: '[data-tour="plugins-integrations"]',
       title: 'Integrations',
-      description: 'Larger add-ons with a page of their own, like Pretalx. Switch one on with its toggle; switching off keeps its data.',
+      description: 'Larger add-ons with a page of their own, like Conference Schedule. Switch one on with its toggle; switching off keeps its data.',
       side: 'top',
     },
     {
