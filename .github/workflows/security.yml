@@ -32,8 +32,10 @@ jobs:
       - name: Install pip-audit
         run: pip install pip-audit
 
+      # Ignored, because there is no fixed release yet. Remove the entry once a newer Pillow is locked.
+      #   CVE-2026-137940: Pillow's ImageMath can crash on INT32_MIN / -1; DisplayHive does not use ImageMath.
       - name: Audit the runtime requirements
-        run: pip-audit -r requirements/requirements.txt --disable-pip --no-deps
+        run: pip-audit -r requirements/requirements.txt --disable-pip --no-deps --ignore-vuln CVE-2026-137940
 
   npm-audit:
     # Production dependencies, high severity and up. Dev tooling (vite,
