@@ -139,11 +139,24 @@ def db_session(flask_app):
     try:
         yield db.session
     finally:
-        db.session.remove()
-        engines[None] = engine
+        try:
+            db.session.remove()
+        finally:
+            engines[None] = engine      # even if that failed: every later test would get the connection otherwise
         transaction.rollback()
         connection.close()
         ctx.pop()
+
+
+@pytest.fixture(autouse=True)
+def no_delayed_rerender(monkeypatch):
+    """Changing a design or media, and an import, render content again a few seconds later on a background thread
+    (application/admin/content/rerender.py). That thread would fire in the middle of a later test and query through
+    that test's connection (db_session above), breaking its SAVEPOINT. Saying a worker is already running keeps one
+    from being started; test_rerender.py resets this where it tests the worker itself."""
+    from application.admin.content import rerender
+    monkeypatch.setattr(rerender, '_running', True)
+    monkeypatch.setattr(rerender, '_pending', set())
 
 
 @pytest.fixture(autouse=True)
