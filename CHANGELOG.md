@@ -7,6 +7,11 @@ they are called out under **Breaking changes**.
 
 ## [Unreleased]
 
+### Security
+
+- **Security: Python dependencies updated** for known CVEs: Pillow 12.3.0 → 13.0.0, pyasn1 0.6.4 → 0.6.5,
+  certifi 2026.7.22 → 2026.11.20.
+
 ### Added
 
 - **Conference Schedule reads Hub v2:** the Pretalx plugin, now called *Conference Schedule* (1.2.0; its handler is

@@ -48,9 +48,9 @@ wheels_hash() {
     platforms+=(--platform "$p")
   done
   nix shell --quiet nixpkgs#python3Packages.pip --command pip download \
-    --disable-pip-version-check --no-deps --only-binary=:all: \
+    --disable-pip-version-check --no-deps --only-binary=:all: --resume-retries 20 --no-cache-dir \
     --python-version "$py" --implementation cp --abi "cp${py/./}" --abi abi3 --abi none \
-    "${platforms[@]}" -r requirements/requirements.txt --dest "$out" >/dev/null
+    "${platforms[@]}" -r requirements/requirements.txt --dest "$out" >/dev/null || return 1   # set -e does not reach into $(…)
   nix hash path "$out"
 }
 

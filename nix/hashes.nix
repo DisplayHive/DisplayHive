@@ -6,7 +6,7 @@
     screen = "sha256-6I+xDz5NBVTekMTNsZyKYMlSiuscI/YzdVj+cgUHUiI=";
   };
   pythonWheels = {
-    x86_64-linux  = "sha256-q5V2w/3rhcJG07rHi6fJmRGSR9u5MlgRFXfSCx2damY=";
-    aarch64-linux = "sha256-cJoAP8ZGvwX0Gm/5bzgF7Rq+0Odd80BtkpFnbNp8CKk=";
+    x86_64-linux  = "sha256-6PBgMxkOmn9bzQXe+KorRlyV7lW32W97tWZl9KZZR2c=";
+    aarch64-linux = "sha256-ICqlhj0bD7ZGVHim5zFM28bf1EcvRlOmVKALYvhv/a4=";
   };
 }
