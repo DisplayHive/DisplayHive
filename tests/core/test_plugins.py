@@ -18,6 +18,7 @@ BUNDLED = {
     'displayhive.arrows': 'arrows', 'displayhive.datetime-format': 'datetime_format',
     'displayhive.countdown': 'countdown', 'displayhive.marquee': 'marquee', 'displayhive.rawhtml': 'rawhtml',
     'displayhive.iframe': 'iframe', 'displayhive.pretalx': 'pretalx_table', 'displayhive.qrcode': 'qrcode',
+    'displayhive.departures': 'departures',
 }
 
 

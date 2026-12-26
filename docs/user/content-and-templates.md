@@ -75,7 +75,7 @@ size fields, a table builder, etc.) opens from the container's own settings.
 This default is what renders whenever no active content currently targets
 that container. The available handlers are: Short text, Long text, WYSIWYG,
 Number, Link/URL, Image, Icon, Arrow, Date/Time Format, Countdown, Table,
-Pretalx Table (when the Pretalx plugin is on), QR code, Raw HTML, iFrame, Marquee (scrolling text), or None. Each handler is a [plugin](plugins.md); the ones you switch off are not offered.
+Pretalx Table (when the Pretalx plugin is on), Departures, QR code, Raw HTML, iFrame, Marquee (scrolling text), or None. Each handler is a [plugin](plugins.md); the ones you switch off are not offered.
 
 There's no per-screen "this screen uses layout X" assignment — a layout's
 only job is to group containers and scope which containers a content type
@@ -202,7 +202,9 @@ For each field you can set:
   and the frame is sandboxed and sends no referrer. A **countdown** field counts
   down to a target date/time, with a customizable format (day/hour/minute/
   second tokens) and an optional "finished" text shown once the target has
-  passed.
+  passed. A **departures** field shows the next departures of one public transport stop. Add the
+  stop first as an API source of the kind *Transitous departures* (*Integrations → API Sources*, address
+  `https://api.transitous.org/api/v1/stoptimes?stopId=<stop id>&n=20`), then pick it in the field.
 - Drag-to-reorder — the order fields appear in both the Content editor and
   the rendered output.
 

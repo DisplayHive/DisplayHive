@@ -45,7 +45,7 @@ describe('the bundled plugins', () => {
   it('register the handlers the backend provides, each with an editor', () => {
     registerBundledPlugins()
     const ids = ['textklein', 'textbig', 'link', 'wysiwyg', 'numbers', 'checkbox', 'table', 'image', 'icon', 'arrows',
-      'datetime_format', 'countdown', 'marquee', 'rawhtml', 'iframe', 'pretalx_table', 'qrcode']
+      'datetime_format', 'countdown', 'marquee', 'rawhtml', 'iframe', 'pretalx_table', 'qrcode', 'departures']
     for (const id of ids) expect(fieldHandlerDef(id)?.editor, id).toBeDefined()
   })
 

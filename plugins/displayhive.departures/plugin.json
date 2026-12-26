@@ -1,0 +1,22 @@
+{
+  "id": "displayhive.departures",
+  "name": "Departures",
+  "kind": "fieldhandler",
+  "version": "1.0.0",
+  "plugin_api": 1,
+  "requires_host": ">=1.0.0",
+  "preinstalled": true,
+  "description": "Public transport departures of one stop, from a Transitous API source (api.transitous.org/api/v1/stoptimes).",
+  "author": "DisplayHive",
+  "license": "MIT",
+  "provides": {
+    "fieldhandlers": [
+      "departures"
+    ],
+    "apiadapters": [
+      "transitous"
+    ]
+  },
+  "backend": "backend",
+  "admin": "admin/index.ts"
+}

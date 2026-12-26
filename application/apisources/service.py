@@ -10,6 +10,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 
 from application.apisources.adapters import get_adapter
+from application.core import version
 from application.core.timeutil import utcnow, utcnow_naive
 from application.models import ApiCache, ApiSource
 from application.plugins.handlers import FieldHandler
@@ -18,6 +19,7 @@ from application.security import net
 
 logger = logging.getLogger(__name__)
 
+USER_AGENT = f'DisplayHive/{version.release()} (+https://github.com/DisplayHive/DisplayHive)'   # some APIs (Transitous) refuse generic ones
 POLL_EVERY_SECONDS = 10
 MIN_INTERVAL = 30
 EVENT_SOURCES = 'displayhive:admin:apisources:stc:sources'
@@ -71,7 +73,7 @@ def read_cache(db, source_id):
 def download(adapter_id: str, url: str, timeout: int = 15):
     """Fetch *url* and check the answer with the adapter; returns the decoded JSON or raises :class:`FetchFailed`."""
     try:
-        response = net.get(url, timeout=timeout)
+        response = net.get(url, timeout=timeout, headers={'User-Agent': USER_AGENT})
         response.raise_for_status()
         data = response.json()
     except net.OutboundBlocked as exc:

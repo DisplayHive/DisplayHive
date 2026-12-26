@@ -9,6 +9,8 @@ they are called out under **Breaking changes**.
 
 ### Added
 
+- **Departures field:** a plugin (`displayhive.departures`) with a *Departures* field handler and a *Transitous
+  departures* API adapter shows the next departures of a public transport stop from `api.transitous.org`.
 - **API sources:** the addresses of JSON APIs that content shows live data from are now a core feature with a page
   of their own (*Admin → Integrations → API Sources*) instead of being part of the Pretalx plugin, so future
   API-driven content (weather, public transport, …) can use them. DisplayHive fetches every source in the
