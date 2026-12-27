@@ -7,6 +7,11 @@ they are called out under **Breaking changes**.
 
 ## [Unreleased]
 
+### Added
+
+- **Column width and Nowrap for schedule tables:** every column of a Conference Schedule table or track list can get a
+  width in `vw` or `vh`, and can be kept on one line.
+
 ### Fixed
 
 - **Words in a countdown or date/time format:** "Day: D" showed "0ay: 0" because every token letter was replaced.

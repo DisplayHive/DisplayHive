@@ -22,6 +22,35 @@ def _css_color(value) -> str:
     return _html_escape(value) if _CSS_COLOR.match(value) else ''
 
 
+# A column is `key|Header`, optionally followed by `|<width>vw` or `|<width>vh` and/or `|nowrap`.
+_COLUMN_WIDTH = re.compile(r'^\d{1,4}(\.\d{1,2})?(vw|vh)$')
+
+
+def _parse_columns(config: str) -> list:
+    """The configured columns as (key, header, css), css being the column's style declarations or ''."""
+    columns = []
+    for part in config.split(','):
+        part = part.strip()
+        if not part:
+            continue
+        key, *rest = [p.strip() for p in part.split('|')]
+        css = ''
+        while len(rest) > 1:
+            if rest[-1] == 'nowrap':
+                css = 'white-space:nowrap;' + css
+            elif _COLUMN_WIDTH.match(rest[-1]):
+                css = f'width:{rest[-1]};' + css
+            else:
+                break
+            rest.pop()
+        columns.append((key, '|'.join(rest) if rest else key, css))
+    return columns
+
+
+def _style(css: str) -> str:
+    return f' style="{css}"' if css else ''
+
+
 def _parse_eod(eod_str: str):
     """Parse 'HH:MM' end_of_day string, return (hour, minute). Defaults to (23, 59)."""
     try:
@@ -188,28 +217,18 @@ def _render_pretalx_tracklist(data: dict, columns_config: str, layout: str, excl
     if not tracks:
         return '<p class="pretalx-empty">No tracks found.</p>'
 
-    columns = []
-    for part in (columns_config or 'name|Name,color|Color').split(','):
-        part = part.strip()
-        if not part:
-            continue
-        if '|' in part:
-            key, _, header = part.partition('|')
-            columns.append((key.strip(), header.strip()))
-        else:
-            columns.append((part, part))
-    if not columns:
-        columns = [('name', 'Name'), ('color', 'Color')]
+    columns = _parse_columns(columns_config or 'name|Name,color|Color') \
+        or [('name', 'Name', ''), ('color', 'Color', '')]
 
     def _track_cells(track):
         cells = []
-        for col, _ in columns:
+        for col, _, css in columns:
             val = str(track.get(col, '') or '')
             if col == 'color':
-                cells.append(f'<td class="pt-color" style="--pt-color:{_css_color(val)};"></td>')
+                cells.append(f'<td class="pt-color" style="--pt-color:{_css_color(val)};{css}"></td>')
                 cells.append('<td class="pretalx_spacer"></td>')
             else:
-                cells.append(f'<td class="pt-{_html_escape(col)}">{_html_escape(val)}</td>')
+                cells.append(f'<td class="pt-{_html_escape(col)}"{_style(css)}>{_html_escape(val)}</td>')
         return cells
 
     if layout == 'row':
@@ -224,7 +243,7 @@ def _render_pretalx_tracklist(data: dict, columns_config: str, layout: str, excl
         )
 
     # list layout: one track per row
-    header_row = ''.join(f'<th>{_html_escape(h)}</th>' for _, h in columns)
+    header_row = ''.join(f'<th{_style(css)}>{_html_escape(h)}</th>' for _, h, css in columns)
     rows = []
     for track in tracks:
         rows.append(f'<tr>{"".join(_track_cells(track))}</tr>')
@@ -236,31 +255,31 @@ def _render_pretalx_tracklist(data: dict, columns_config: str, layout: str, excl
     )
 
 
-def _build_talk_table(talks, visible_columns, author_mode, date_fmt, tracks_by_color=False):
+def _build_talk_table(talks, visible_columns, author_mode, date_fmt, tracks_by_color=False, author_css=''):
     """Build a <table> HTML string from a list of talks."""
-    header_row = ''.join(f'<th>{_html_escape(h)}</th>' for _, h in visible_columns)
+    header_row = ''.join(f'<th{_style(css)}>{_html_escape(h)}</th>' for _, h, css in visible_columns)
     rows = []
     for talk in talks:
         cells_html = []
-        for k, _ in visible_columns:
+        for k, _, css in visible_columns:
             val = _extract_talk_value(talk, k, date_fmt=date_fmt)
             if k == 'color' or (k == 'track' and tracks_by_color):
                 color = _css_color(val if k == 'color' else _extract_talk_value(talk, 'color'))
                 extra = ' rowspan="2"' if author_mode else ''
                 cells_html.append(
-                    f'<td class="pt-color"{extra} style="--pt-color:{color};"></td>'
+                    f'<td class="pt-color"{extra} style="--pt-color:{color};{css}"></td>'
                 )
             elif k == 'title':
-                cells_html.append(f'<td class="pt-title">{_html_escape(val)}</td>')
+                cells_html.append(f'<td class="pt-title"{_style(css)}>{_html_escape(val)}</td>')
             else:
                 extra = ' rowspan="2"' if author_mode else ''
                 cells_html.append(
-                    f'<td class="pt-{_html_escape(k)}"{extra}>{_html_escape(val)}</td>'
+                    f'<td class="pt-{_html_escape(k)}"{extra}{_style(css)}>{_html_escape(val)}</td>'
                 )
         rows.append(f'<tr>{"".join(cells_html)}</tr>')
         if author_mode:
             person = _html_escape(_extract_talk_value(talk, 'person'))
-            rows.append(f'<tr><td class="pt-author">{person}</td></tr>')
+            rows.append(f'<tr><td class="pt-author"{_style(author_css)}>{person}</td></tr>')
     return (
         '<table class="pretalx-table">'
         f'<thead><tr>{header_row}</tr></thead>'
@@ -304,20 +323,8 @@ def _render_pretalx_table(data: dict, roomname: str, linecount, fields_config: s
         except Exception:
             logger.debug('Invalid sim_datetime %r, ignoring simulation override', sim_datetime, exc_info=True)
 
-    # Parse Field|Name column definitions
-    columns = []
-    for part in fields_config.split(','):
-        part = part.strip()
-        if not part:
-            continue
-        if '|' in part:
-            key, _, header = part.partition('|')
-            columns.append((key.strip(), header.strip()))
-        else:
-            columns.append((part, part))
-
-    if not columns:
-        columns = [('date', 'Start'), ('title', 'Title'), ('track', 'Track'), ('abstract', 'Abstract')]
+    columns = _parse_columns(fields_config) or [
+        ('date', 'Start', ''), ('title', 'Title', ''), ('track', 'Track', ''), ('abstract', 'Abstract', '')]
 
     conference = data.get('schedule', {}).get('conference', {})
     track_colors = {
@@ -390,11 +397,14 @@ def _render_pretalx_table(data: dict, roomname: str, linecount, fields_config: s
     else:
         talks = [t for t in talks if not _talk_has_ended(t, sim_now=_sim_now)]
 
-    col_keys = [k for k, _ in columns]
+    col_keys = [k for k, _, _ in columns]
     has_title = 'title' in col_keys
     has_person = 'person' in col_keys
     author_mode = display_author and has_title and has_person
-    visible_columns = [(k, h) for k, h in columns if not (author_mode and k == 'person')]
+    visible_columns = [c for c in columns if not (author_mode and c[0] == 'person')]
+    # The speaker line under the title keeps the speaker column's "nowrap"; its width has no column to act on.
+    person_css = next((css for k, _, css in columns if k == 'person'), '')
+    author_css = 'white-space:nowrap;' if 'white-space:nowrap' in person_css else ''
     _date_fmt = _tokens_to_strftime(time_format or 'HH:mm')
 
     # separate_days: group into per-day tables
@@ -445,7 +455,7 @@ def _render_pretalx_table(data: dict, roomname: str, linecount, fields_config: s
                 day_label = _html_escape(f'{prefix} {day_num}')
             else:
                 day_label = _html_escape(day_start.strftime('%d.%m.%Y'))
-            table_html = _build_talk_table(day_talks, visible_columns, author_mode, _date_fmt, tracks_by_color)
+            table_html = _build_talk_table(day_talks, visible_columns, author_mode, _date_fmt, tracks_by_color, author_css)
             sections.append(
                 f'<div class="pretalx-day-section">'
                 f'<h3 class="pretalx-day-header">{day_label}</h3>'
@@ -473,7 +483,7 @@ def _render_pretalx_table(data: dict, roomname: str, linecount, fields_config: s
             msg = _html_escape(no_session_text)
         return f'<p class="pretalx-empty">{msg}</p>'
 
-    return _build_talk_table(talks, visible_columns, author_mode, _date_fmt, tracks_by_color)
+    return _build_talk_table(talks, visible_columns, author_mode, _date_fmt, tracks_by_color, author_css)
 
 
 def _get_pretalx_data(url_id_str: str, db) -> dict:

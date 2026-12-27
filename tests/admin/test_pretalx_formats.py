@@ -84,3 +84,24 @@ def test_the_table_types_render_from_v2(formats, render):
     assert 'Running' not in _table(render, data, roomname='two')
     assert 'Day 1' in _table(render, data, display_type='eventday')
     assert 'Security' in _table(render, data, display_type='tracklist')
+
+
+def test_columns_take_a_width_and_nowrap(formats, render):
+    data = formats.normalize(_v2(_event('Running', '2026-12-27T10:30:00+01:00', '2026-12-27T11:30:00+01:00')))
+    html = _table(render, data, fields_config='date|Start|8vw|nowrap,title|Title|30.5vh,person|Who|nowrap,color|C|1vw',
+                  display_author=True)
+    assert '<th style="width:8vw;white-space:nowrap;">Start</th>' in html
+    assert '<td class="pt-date" rowspan="2" style="width:8vw;white-space:nowrap;">' in html
+    assert '<td class="pt-title" style="width:30.5vh;">Running</td>' in html
+    assert '<td class="pt-author" style="white-space:nowrap;">Ada</td>' in html
+    assert 'style="--pt-color:#c892d6;width:1vw;"' in html
+
+    plain = _table(render, data, fields_config='date|Start,title|Title')
+    assert '<th>Start</th>' in plain and 'style=' not in plain
+    # Only a plain number with vw or vh is a width; anything else stays part of the header.
+    assert '<th>A|1px;color:red</th>' in _table(render, data, fields_config='title|A|1px;color:red')
+
+    for layout in ('list', 'row'):
+        tracks = _table(render, data, display_type='tracklist', tracklist_layout=layout,
+                        tracklist_columns='name|Name|20vw|nowrap')
+        assert '<td class="pt-name" style="width:20vw;white-space:nowrap;">Security</td>' in tracks

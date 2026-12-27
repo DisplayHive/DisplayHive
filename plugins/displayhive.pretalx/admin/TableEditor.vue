@@ -80,19 +80,51 @@ const isRoomSelected = (room: string): boolean =>
 
 watch(() => props.modelValue.url, (urlId) => { if (urlId) fetchPretalxRooms(urlId) }, { immediate: true })
 
-// --- Event-field / tracklist-column list editors (same "key|Label,key|Label" format) ---
-interface ColumnRow { key: string; label: string }
+// --- Event-field / tracklist-column list editors ---
+// A column is `key|Label`, optionally followed by `|<width>` (e.g. 12vw, 5vh) and/or `|nowrap` (read by render.py's
+// _parse_columns).
+interface ColumnRow { key: string; label: string; width: string; nowrap: boolean }
+
+const COLUMN_WIDTH = /^\d{1,4}(\.\d{1,2})?(vw|vh)$/
 
 const parseColumns = (raw: string): ColumnRow[] =>
   raw.split(',').filter(Boolean).map(part => {
-    const pipe = part.indexOf('|')
-    return pipe === -1
-      ? { key: part.trim(), label: part.trim() }
-      : { key: part.slice(0, pipe).trim(), label: part.slice(pipe + 1).trim() }
+    const [key = '', ...rest] = part.split('|').map(p => p.trim())
+    const row: ColumnRow = { key, label: key, width: '', nowrap: false }
+    while (rest.length > 1) {
+      const last = rest[rest.length - 1]!
+      if (last === 'nowrap') row.nowrap = true
+      else if (COLUMN_WIDTH.test(last)) row.width = last
+      else break
+      rest.pop()
+    }
+    if (rest.length) row.label = rest.join('|')
+    return row
   })
 
 const serializeColumns = (rows: ColumnRow[]): string =>
-  rows.filter(r => r.key).map(r => `${r.key}|${r.label}`).join(',')
+  rows.filter(r => r.key)
+    .map(r => `${r.key}|${r.label}${r.width ? `|${r.width}` : ''}${r.nowrap ? '|nowrap' : ''}`)
+    .join(',')
+
+type ColumnList = 'fields' | 'tracklist_columns'
+const updateColumn = (list: ColumnList, idx: number, change: Partial<ColumnRow>) => {
+  const rows = parseColumns(props.modelValue[list])
+  if (rows[idx]) Object.assign(rows[idx], change)
+  patch({ [list]: serializeColumns(rows) })
+}
+// The width is typed with its unit ("12vw", "5vh"); a number alone means vw. Anything else is taken back.
+const setColumnWidth = (list: ColumnList, idx: number, event: Event) => {
+  const input = event.target as HTMLInputElement
+  const typed = input.value.replace(/\s/g, '').replace(',', '.').toLowerCase()
+  const width = /\d$/.test(typed) ? `${typed}vw` : typed
+  if (width && !COLUMN_WIDTH.test(width)) {
+    input.value = parseColumns(props.modelValue[list])[idx]?.width ?? ''
+    return
+  }
+  input.value = width
+  updateColumn(list, idx, { width })
+}
 
 const EVENT_FIELD_OPTIONS = [
   { label: 'Date/Time',   value: 'date'        },
@@ -130,7 +162,7 @@ const removeEventField = (idx: number) => {
 }
 const addEventField = () => {
   const rows = eventFieldRows.value
-  rows.push({ key: 'date', label: 'Date/Time' })
+  rows.push({ key: 'date', label: 'Date/Time', width: '', nowrap: false })
   patch({ fields: serializeColumns(rows) })
 }
 
@@ -152,12 +184,11 @@ const removeTracklistColumn = (idx: number) => {
 }
 const addTracklistColumn = () => {
   const rows = tracklistRows.value
-  rows.push({ key: 'name', label: 'Name' })
+  rows.push({ key: 'name', label: 'Name', width: '', nowrap: false })
   patch({ tracklist_columns: serializeColumns(rows) })
 }
 
 // --- Reordering both lists: drag a row by its handle (or focus the handle and use the arrow keys) ---
-type ColumnList = 'fields' | 'tracklist_columns'
 const dragged = ref<{ list: ColumnList; index: number } | null>(null)
 const dropIndex = ref<number | null>(null)
 
@@ -288,7 +319,7 @@ const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
       <div class="field">
         <label>Fields</label>
         <div :class="['tracklist-cols-editor', { 'pretalx-disabled': isFieldLocked('fields') }]">
-          <div class="tracklist-cols-header"><span></span><span>Field</span><span>Header</span><span></span></div>
+          <div class="tracklist-cols-header"><span></span><span>Field</span><span>Header</span><span>Width</span><span>Nowrap</span><span></span></div>
           <div v-for="(row, idx) in eventFieldRows" :key="idx" class="tracklist-cols-row" :class="dropClass('fields', idx)" @dragover="onDragOver($event, 'fields', idx)" @drop.prevent="onDrop('fields', idx)">
             <button
               type="button"
@@ -314,6 +345,8 @@ const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
               class="w-full"
             />
             <InputText :modelValue="row.label" @update:modelValue="(v: string | undefined) => updateEventFieldLabel(idx, v ?? '')" size="small" class="w-full" />
+            <InputText :modelValue="row.width" @change="setColumnWidth('fields', idx, $event)" placeholder="auto" title="e.g. 12vw or 5vh" size="small" class="w-full" aria-label="Column width" />
+            <Checkbox :binary="true" :modelValue="row.nowrap" @update:modelValue="(v: boolean) => updateColumn('fields', idx, { nowrap: v })" class="column-nowrap" aria-label="Nowrap" title="Keep the content of this column on one line" />
             <Button icon="pi pi-trash" size="small" text severity="danger" title="Remove field" @click="removeEventField(idx)" />
           </div>
           <Button label="Add Field" icon="pi pi-plus" size="small" text class="mt-1" @click="addEventField" />
@@ -382,7 +415,7 @@ const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
       <div class="field">
         <label>Tracklist Columns</label>
         <div :class="['tracklist-cols-editor', { 'pretalx-disabled': isFieldLocked('tracklist_columns') }]">
-          <div class="tracklist-cols-header"><span></span><span>Field</span><span>Header</span><span></span></div>
+          <div class="tracklist-cols-header"><span></span><span>Field</span><span>Header</span><span>Width</span><span>Nowrap</span><span></span></div>
           <div v-for="(row, idx) in tracklistRows" :key="idx" class="tracklist-cols-row" :class="dropClass('tracklist_columns', idx)" @dragover="onDragOver($event, 'tracklist_columns', idx)" @drop.prevent="onDrop('tracklist_columns', idx)">
             <button
               type="button"
@@ -408,6 +441,8 @@ const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
               class="w-full"
             />
             <InputText :modelValue="row.label" @update:modelValue="(v: string | undefined) => updateTracklistLabel(idx, v ?? '')" size="small" class="w-full" />
+            <InputText :modelValue="row.width" @change="setColumnWidth('tracklist_columns', idx, $event)" placeholder="auto" title="e.g. 12vw or 5vh" size="small" class="w-full" aria-label="Column width" />
+            <Checkbox :binary="true" :modelValue="row.nowrap" @update:modelValue="(v: boolean) => updateColumn('tracklist_columns', idx, { nowrap: v })" class="column-nowrap" aria-label="Nowrap" title="Keep the content of this column on one line" />
             <Button icon="pi pi-trash" size="small" text severity="danger" title="Remove column" @click="removeTracklistColumn(idx)" />
           </div>
           <Button label="Add Column" icon="pi pi-plus" size="small" text class="mt-1" @click="addTracklistColumn" />
@@ -527,6 +562,7 @@ const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
 }
 
 .tracklist-cols-editor {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -535,9 +571,36 @@ const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
 .tracklist-cols-header,
 .tracklist-cols-row {
   display: grid;
-  grid-template-columns: 24px 1fr 1fr 36px;
+  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) 5.5rem 3.5rem 36px;
   gap: 0.5rem;
   align-items: center;
+}
+
+/* A narrow panel: width and nowrap move to a second line under field and header. */
+@container (max-width: 480px) {
+  .tracklist-cols-header,
+  .tracklist-cols-row {
+    grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) 36px;
+    row-gap: 0.25rem;
+  }
+
+  .tracklist-cols-header > *,
+  .tracklist-cols-row > * { grid-row: 1; }
+
+  .tracklist-cols-header > :nth-child(4),
+  .tracklist-cols-row > :nth-child(4) { grid-area: 2 / 2; }
+
+  .tracklist-cols-header > :nth-child(5),
+  .tracklist-cols-row > :nth-child(5) { grid-area: 2 / 3; }
+
+  .tracklist-cols-header > :nth-child(6),
+  .tracklist-cols-row > :nth-child(6) { grid-column: 4; }
+
+  .tracklist-cols-row { margin-bottom: 0.5rem; }
+}
+
+.column-nowrap {
+  justify-self: center;
 }
 
 .drag-handle {

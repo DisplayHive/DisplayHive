@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { ref } from 'vue'
+import { ref, type ComponentPublicInstance } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import TableEditor from '@plugins/displayhive.pretalx/admin/TableEditor.vue'
 import { blankPretalxTableValue } from '@plugins/displayhive.pretalx/admin/pretalxTable'
@@ -59,5 +59,40 @@ describe('options that need certain columns', () => {
     expect(shown('person|Who,color|C')).toEqual({ author: false, color: false })
     expect(shown('')).toEqual({ author: false, color: true }) // the renderer's own columns
     expect(shown('title|Title,person|Who,track|Track', 'tracklist')).toEqual({ author: false, color: false })
+  })
+})
+
+describe('width and nowrap of a column', () => {
+  const open2 = (fields: string) =>
+    mount(TableEditor, { props: { modelValue: { ...value, type: 'list', fields }, mode: 'edit' }, shallow: true })
+  const typeWidth = (w: ReturnType<typeof open2>, text: string) => {
+    const input = { value: text }
+    w.findComponent<ComponentPublicInstance>('[aria-label="Column width"]').vm.$emit('change', { target: input })
+    return input.value
+  }
+
+  it('takes a width with its unit, and vw for a number alone', () => {
+    const w = open2('date|Start')
+    typeWidth(w, '5 VH')
+    expect(last(w).fields).toBe('date|Start|5vh')
+    expect(typeWidth(w, '12,5')).toBe('12.5vw')
+    expect(last(w).fields).toBe('date|Start|12.5vw')
+  })
+
+  it('takes back what is not a width', () => {
+    const w = open2('date|Start|8vw')
+    expect(typeWidth(w, '8px')).toBe('8vw')
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    typeWidth(w, '')
+    expect(last(w).fields).toBe('date|Start')
+  })
+
+  it('writes nowrap behind the width, and keeps both while reordering', async () => {
+    const w = open2('date|Start|12vh')
+    w.findComponent<ComponentPublicInstance>('[aria-label="Nowrap"]').vm.$emit('update:modelValue', true)
+    expect(last(w).fields).toBe('date|Start|12vh|nowrap')
+    const both = open2('date|Start|12vh|nowrap,title|Title')
+    await both.find('[aria-label="Move field"]').trigger('keydown.down')
+    expect(last(both).fields).toBe('title|Title,date|Start|12vh|nowrap')
   })
 })

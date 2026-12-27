@@ -70,6 +70,7 @@ type, pick:
 - a room name filter,
 - how many sessions to show,
 - which schedule fields/columns to display, in which order (drag a row by its handle),
+- per column an optional width, typed with its unit (`12vw`, `5vh`; a number alone means `vw`; empty = automatic), and *Nowrap*, which keeps its content on one line,
 - layout (list or track list),
 - toggles like "show author under title" or "group by day".
 

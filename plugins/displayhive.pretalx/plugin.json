@@ -2,7 +2,7 @@
   "id": "displayhive.pretalx",
   "name": "Conference Schedule",
   "kind": "integration",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "plugin_api": 1,
   "requires_host": ">=1.0.0",
   "preinstalled": false,
