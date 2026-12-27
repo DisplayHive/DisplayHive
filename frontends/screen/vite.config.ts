@@ -12,7 +12,20 @@ const gitCommit = (() => {
   }
 })();
 
+const pluginsDir = path.resolve(__dirname, "../../plugins");
+
+// A bundled plugin's screen code lies outside this package: look its bare imports (`hls.js`) up from here.
+const resolvePluginImports = () => ({
+  name: "resolve-plugin-imports",
+  enforce: "pre" as const,
+  async resolveId(this: { resolve: (s: string, i: string, o: object) => Promise<unknown> }, source: string, importer?: string) {
+    if (!importer || !importer.startsWith(pluginsDir) || /^(\.|\/|@plugins\/|@screen\/)/.test(source)) return null;
+    return this.resolve(source, path.resolve(__dirname, "ts/screen.ts"), { skipSelf: true });
+  },
+});
+
 export default defineConfig({
+  plugins: [resolvePluginImports()],
   // Set the base URL so generated chunks are referenced under /dist/screen/
   base: "/dist/screen/",
   root: ".",

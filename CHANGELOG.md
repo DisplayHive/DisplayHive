@@ -9,6 +9,8 @@ they are called out under **Breaking changes**.
 
 ### Added
 
+- **Stream plugin:** a new field handler plays HLS, DASH, MP4 and WebM from an address, muted unless "Sound on" is
+  ticked. For HLS and DASH the screen's Content-Security-Policy now allows `connect-src https:` and `worker-src blob:`.
 - **Column width and Nowrap for schedule tables:** every column of a Conference Schedule table or track list can get a
   width in `vw` or `vh`, and can be kept on one line.
 

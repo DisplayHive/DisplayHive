@@ -1,0 +1,20 @@
+{
+  "id": "displayhive.stream",
+  "name": "Stream",
+  "kind": "fieldhandler",
+  "version": "1.0.0",
+  "plugin_api": 1,
+  "requires_host": ">=1.0.0",
+  "preinstalled": true,
+  "description": "Play a video stream from an address: HLS, DASH, MP4 or WebM.",
+  "author": "DisplayHive",
+  "license": "MIT",
+  "provides": {
+    "fieldhandlers": [
+      "stream"
+    ]
+  },
+  "backend": "backend",
+  "admin": "admin/index.ts",
+  "screen": "screen/index.ts"
+}

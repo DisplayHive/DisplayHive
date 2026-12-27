@@ -77,7 +77,9 @@ SCREEN_POLICY = _policy({
     'img-src': "'self' data: blob: https:",
     'font-src': "'self' data: https:",
     'media-src': "'self' data: blob: https:",
-    'connect-src': "'self'",
+    # Streams: hls.js and dash.js fetch their playlists and segments themselves, hls.js in a worker.
+    'connect-src': "'self' https:",
+    'worker-src': "'self' blob:",
     'frame-src': "'self' https:",
     'object-src': "'none'",
     'base-uri': "'self'",

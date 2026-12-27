@@ -3,7 +3,7 @@
 {
   npm = {
     admin  = "sha256-hbXfknXsqMxmx3A2vvMVmifG1piOYcQDxeXzW1MzWj8=";
-    screen = "sha256-RwVgTkkzP/vZVVrgFbeSZye9DF4he43+eW313cTIdds=";
+    screen = "sha256-FJJRKTYIr2qPraACD4qW6+jQMOfrMGFy5uOBSEwGJ3w=";
   };
   pythonWheels = {
     x86_64-linux  = "sha256-6PBgMxkOmn9bzQXe+KorRlyV7lW32W97tWZl9KZZR2c=";

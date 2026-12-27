@@ -13,7 +13,7 @@
     "sourceMap": true,
     "incremental": true,
     "allowJs": true,
-    "paths": { "@plugins/*": ["../../plugins/*"], "@screen/*": ["./ts/screen/*"] },
+    "paths": { "@plugins/*": ["../../plugins/*"], "@screen/*": ["./ts/screen/*"], "hls.js": ["./node_modules/hls.js"], "dashjs": ["./node_modules/dashjs"] },
     "checkJs": false
   },
   "include": ["ts/**/*", "js/**/*", "../../plugins/*/screen/**/*"],

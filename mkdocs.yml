@@ -68,6 +68,7 @@ nav:
       - Plugins: user/plugins.md
       - API sources: user/api-sources.md
       - Conference Schedule: user/pretalx.md
+      - Stream: user/stream.md
       - Alerting: user/alerting.md
       - Import & export: user/import-export.md
       - Users & login: user/users-and-login.md
