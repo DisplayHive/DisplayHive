@@ -7,6 +7,13 @@
 head, title, base, meta, link, style, script { display: none !important; }
 
 /* Normalize base layout to remove inline styles from template */
+/* Text of content without a size of its own grows with the screen (1.48vh = 16px at 1080p). `:where` has no
+   specificity, so any `body` rule of a Design wins. The admin's previews carry the same rule
+   (frontends/admin/src/utils/design/contentBaseCss.ts). */
+:where(body) {
+    font-size: 1.48vh;
+}
+
 body {
     width: 100%;
     margin: 0;
@@ -355,6 +362,7 @@ html.cursor-hidden * {
     flex-direction: column;
     border-left: 2px solid #444;
     z-index: 9999;
+    font-size: 16px; /* a tool, not content: it does not grow with the screen */
 }
 
 /* Collapsed: shrink the whole bar down to just the handle poking out on its
@@ -576,13 +584,13 @@ html.cursor-hidden * {
 /* Pretalx table color cells — color value is passed via --pt-color, styling is overridable */
 .pt-color {
     background-color: var(--pt-color, transparent);
-    width: 20px;
+    width: 1.85vh;
 }
 
 .pt-color-swatch {
     display: inline-block;
-    width: 14px;
-    height: 14px;
+    width: 1.3vh;
+    height: 1.3vh;
     background: var(--pt-color, transparent);
     border-radius: 2px;
     vertical-align: middle;

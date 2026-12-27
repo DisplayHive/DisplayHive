@@ -9,6 +9,7 @@
  * per-container style CSS layers target exactly those selectors, so without
  * them here that CSS silently matches nothing.
  */
+import { CONTENT_BASE_CSS } from './contentBaseCss'
 import { getEffectDefinition } from './backgroundEffects'
 import { loadIcon } from '../media/iconLibraries'
 import type { DefaultColor } from '../../types/models'
@@ -251,7 +252,7 @@ export async function buildDesignPreviewSrcdoc(
     )
   ).join('')
   return (
-    `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;position:relative;}${design.css}</style></head>` +
+    `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;position:relative;}${CONTENT_BASE_CSS}${design.css}</style></head>` +
     `<body>${buildEffectFragment(design.background_effect)}<div style="position:relative;">${design.html}</div>${containersHtml}${TICK_SCRIPT}${STYLE_REPORT_SCRIPT}</body></html>`
   )
 }

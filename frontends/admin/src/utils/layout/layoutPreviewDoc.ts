@@ -1,3 +1,4 @@
+import { CONTENT_BASE_CSS } from '../design/contentBaseCss'
 import type { DefaultColor } from '../../types/models'
 import { getEffectDefinition } from '../design/backgroundEffects'
 // `?raw` inlines the pre-built bundle's source as a string at build time.
@@ -85,7 +86,7 @@ export const buildPreviewSrcdoc = (parts: {
   backdropOverride: string
   containersHtml: string
 }): string =>
-  `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;position:relative;}${parts.preview.css}${parts.stagedCss}${parts.backdropOverride}</style></head><body>${parts.effectHtml}<div style="position:relative;">${parts.preview.html}</div>${parts.containersHtml}</body></html>`
+  `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;position:relative;}${CONTENT_BASE_CSS}${parts.preview.css}${parts.stagedCss}${parts.backdropOverride}</style></head><body>${parts.effectHtml}<div style="position:relative;">${parts.preview.html}</div>${parts.containersHtml}</body></html>`
 
 /** Overrides the Backdrop back out of the preview (an approximation: see the editor's toggle). */
 export const BACKDROP_OVERRIDE_CSS = 'body{background-color:transparent!important;background-image:none!important;}'

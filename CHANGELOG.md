@@ -7,6 +7,12 @@ they are called out under **Breaking changes**.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Previews and screens size text alike:** text without a font size of its own was the browser's 16px, which looked
+  several times larger in a small preview than on the screen. It is now `1.48vh` (16px at 1080p; larger on 4K screens
+  than before), and the track colour cells of schedule tables are sized in `vh` too.
+
 ### Security
 
 - **Security: Python dependencies updated** for known CVEs: Pillow 12.3.0 → 13.0.0, pyasn1 0.6.4 → 0.6.5,

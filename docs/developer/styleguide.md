@@ -746,6 +746,14 @@ override nearby is the same bug.
 
 *This styleguide was generated with the assistance of Claude AI.*
 
+## Text size of content
+
+Content is sized in `vh`, so that it takes the same share of any screen and of any preview, however small. Text without a
+size of its own is `1.48vh` (16px at 1080p), set with `:where(body)` so that a Design's `body` rule wins. The previews do
+not load the screen's stylesheet: what decides how content looks there is repeated in
+`frontends/admin/src/utils/design/contentBaseCss.ts`. Change it together with `frontends/screen/assets/screen.css`, and
+do not give content a size in `px`.
+
 ## Hot spots over a preview
 
 The content preview is a sandboxed frame, so editing "in the preview" (`ContentPreviewPane.vue`) lays buttons
