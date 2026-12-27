@@ -210,8 +210,20 @@ const VISIBLE_FOR_TYPE: Record<string, string[]> = {
   tracklist_layout:   ['tracklist'],
   tracklist_exclude:  ['tracklist'],
 }
+// Some options also need certain columns to do anything — the conditions of _build_talk_table / author_mode.
+// Without any configured field the renderer's own columns apply (date, title, track, abstract).
+const DEFAULT_COLUMN_KEYS = ['date', 'title', 'track', 'abstract']
+const NEEDS_COLUMNS: Record<string, string[]> = {
+  author_under_title: ['title', 'person'],
+  tracks_by_color:    ['track'],
+}
+const hasColumnsFor = (key: string): boolean => {
+  const configured = eventFieldRows.value.map(row => row.key)
+  const columns = configured.length ? configured : DEFAULT_COLUMN_KEYS
+  return (NEEDS_COLUMNS[key] ?? []).every(column => columns.includes(column))
+}
 const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
-  !VISIBLE_FOR_TYPE[key] || VISIBLE_FOR_TYPE[key].includes(props.modelValue.type)
+  (!VISIBLE_FOR_TYPE[key] || VISIBLE_FOR_TYPE[key].includes(props.modelValue.type)) && hasColumnsFor(key)
 </script>
 
 <template>

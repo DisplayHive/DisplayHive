@@ -45,3 +45,19 @@ describe('reordering the columns of a schedule table', () => {
     expect(last(w).tracklist_columns).toBe('color|Color,name|Name')
   })
 })
+
+describe('options that need certain columns', () => {
+  const shown = (fields: string, type = 'list') => {
+    const w = mount(TableEditor, { props: { modelValue: { ...value, fields, type }, mode: 'edit' }, shallow: true })
+    const visible = (id: string) => (w.find(`[inputid="${id}"]`).element.closest('.pretalx-option-row') as HTMLElement).style.display !== 'none'
+    return { author: visible('pretalx-author-under-title'), color: visible('pretalx-tracks-by-color') }
+  }
+
+  it('shows them only when the columns they act on are there', () => {
+    expect(shown('date|Start,title|Title')).toEqual({ author: false, color: false })
+    expect(shown('title|Title,person|Who,track|Track')).toEqual({ author: true, color: true })
+    expect(shown('person|Who,color|C')).toEqual({ author: false, color: false })
+    expect(shown('')).toEqual({ author: false, color: true }) // the renderer's own columns
+    expect(shown('title|Title,person|Who,track|Track', 'tracklist')).toEqual({ author: false, color: false })
+  })
+})

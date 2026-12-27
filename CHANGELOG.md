@@ -23,6 +23,8 @@ they are called out under **Breaking changes**.
 
 ### Added
 
+- **Schedule Table options that would do nothing are hidden:** *Display Author under Title* needs a Title and a Speaker
+  field, *Represent tracks by Color* a Track field.
 - **Reorder schedule table columns:** the fields of a *Schedule Table* (and the columns of its track list) are dragged
   into order by a handle, or moved with the arrow keys.
 - **Conference Schedule reads Hub v2:** the Pretalx plugin, now called *Conference Schedule* (1.2.0; its handler is
