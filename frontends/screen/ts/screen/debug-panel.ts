@@ -65,6 +65,18 @@ export function initDebugPanel(): void {
         root.appendChild(wrapper);
       }
       const wrapperEl = wrapper as HTMLElement;
+      // The timers push every second. Rebuilding the section each time makes the panel flicker, so as long as
+      // the same groups and keys are there, only the values that changed are written.
+      const shape = JSON.stringify(Object.keys(sec).map((group) => [group, Object.keys(sec[group])]));
+      if (wrapperEl.dataset.shape === shape) {
+        const values = Object.keys(sec).flatMap((group) => Object.values(sec[group]));
+        wrapperEl.querySelectorAll(".debug-value, .debug-container-value").forEach((el, i) => {
+          const text = String(values[i] ?? "");
+          if (el.textContent !== text) el.textContent = text;
+        });
+        return;
+      }
+      wrapperEl.dataset.shape = shape;
       wrapperEl.innerHTML = `<h4>${esc(section)}</h4>`;
       Object.keys(sec).forEach((group) => {
         const groupObj = sec[group];

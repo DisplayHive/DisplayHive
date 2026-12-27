@@ -45,3 +45,36 @@ describe("the debug panel shows titles and values as text", () => {
     expect((window as { __pwned?: number }).__pwned).toBeUndefined();
   });
 });
+
+describe("the debug panel's values that change every second", () => {
+  const setUp = async () => {
+    document.body.innerHTML = '<div id="debug-panel"><div id="debug-containers"></div></div>';
+    (globalThis as { __GIT_COMMIT__?: string }).__GIT_COMMIT__ = "test";
+    const { initDebugPanel } = await import("./debug-panel");
+    initDebugPanel();
+    return window.debugPanel!.push!;
+  };
+  const all = () => [...document.querySelectorAll("#debug-section-Timers *")];
+  const values = () => [...document.querySelectorAll("#debug-section-Timers .debug-value")].map((el) => el.textContent);
+
+  it("are written without replacing the elements around them (that flickered)", async () => {
+    const push = await setUp();
+    push("Timers", "Uptime", "Since page load", "1s");
+    push("Timers", "Uptime", "Since last upd_content", "—");
+    const before = all();
+
+    push("Timers", "Uptime", "Since last upd_content", "<b>2s</b>");
+
+    expect(values()).toEqual(["1s", "<b>2s</b>"]); // as text
+    all().forEach((el, i) => expect(el).toBe(before[i]));
+    expect(all()).toHaveLength(before.length);
+  });
+
+  it("are laid out again when a key is added", async () => {
+    const push = await setUp();
+    push("Timers", "Uptime", "Since page load", "1s");
+    push("Timers", "Clock", "playertime", "12:00");
+    push("Timers", "Uptime", "Extra", "x");
+    expect(values()).toEqual(["1s", "x", "12:00"]);
+  });
+});
