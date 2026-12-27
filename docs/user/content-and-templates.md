@@ -202,7 +202,9 @@ For each field you can set:
   and the frame is sandboxed and sends no referrer. A **countdown** field counts
   down to a target date/time, with a customizable format (day/hour/minute/
   second tokens) and an optional "finished" text shown once the target has
-  passed. A **departures** field shows the next departures of one public transport stop. Add the
+  passed. In countdown and date/time formats every token letter is replaced, also
+  inside words: put words in brackets (`[Day]: D` shows "Day: 3") or a backslash
+  before each letter (`\Day: D`); `\[` gives a real bracket. A **departures** field shows the next departures of one public transport stop. Add the
   stop first as an API source of the kind *Transitous departures* (*Integrations → API Sources*, address
   `https://api.transitous.org/api/v1/stoptimes?stopId=<stop id>&n=20`), then pick it in the field.
 - Drag-to-reorder — the order fields appear in both the Content editor and

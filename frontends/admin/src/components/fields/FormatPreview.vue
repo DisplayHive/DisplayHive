@@ -1,13 +1,24 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 // The preview and the token reference under a format input: what the format gives right now, and the table of tokens it
 // understands. Used by the date / time, countdown and Pretalx time-format inputs.
-defineProps<{
+const props = defineProps<{
   /** What the format gives right now. */
   value: string
   /** Shown small at the right of the preview, e.g. the time zone. */
   note?: string
   tokens: ReadonlyArray<{ token: string; desc: string; example: string }>
+  /** The format takes literal text (`[Day]`, `\D`); list how in the table. */
+  literals?: boolean
 }>()
+
+// How to write words that contain token letters; rows of the same table.
+const LITERAL_TOKENS = [
+  { token: '[text]', desc: 'Text shown as it is, e.g. [Day]', example: 'Day' },
+  { token: '\\x', desc: 'The next character as it is, e.g. \\D or \\[', example: 'D' },
+]
+const rows = computed(() => (props.literals ? [...props.tokens, ...LITERAL_TOKENS] : props.tokens))
 </script>
 
 <template>
@@ -23,7 +34,7 @@ defineProps<{
         <tr><th>Token</th><th>Description</th><th>Example</th></tr>
       </thead>
       <tbody>
-        <tr v-for="t in tokens" :key="t.token">
+        <tr v-for="t in rows" :key="t.token">
           <td><code>{{ t.token }}</code></td>
           <td>{{ t.desc }}</td>
           <td>{{ t.example }}</td>

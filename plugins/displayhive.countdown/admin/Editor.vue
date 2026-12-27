@@ -54,7 +54,7 @@ const now = usePreviewClock()
         />
       </div>
     </FieldSlot>
-    <FormatPreview :value="formatCountdownPreview(String(f.get(f.name) || ''), String(f.get(`${f.name}__format`) || 'DD:HH:mm:ss'), String(f.get(`${f.name}__finished_text`) || ''), now)" :tokens="COUNTDOWN_TOKENS" />
+    <FormatPreview :value="formatCountdownPreview(String(f.get(f.name) || ''), String(f.get(`${f.name}__format`) || 'DD:HH:mm:ss'), String(f.get(`${f.name}__finished_text`) || ''), now)" :tokens="COUNTDOWN_TOKENS" literals />
   </div>
 </template>
 

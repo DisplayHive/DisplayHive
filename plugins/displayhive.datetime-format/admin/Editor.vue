@@ -41,7 +41,7 @@ const format = () => String(f.get(f.name) || 'HH:mm:ss')
         :disabled="f.isLocked(f.name)"
       />
     </FieldSlot>
-    <FormatPreview :value="formatDateString(now, format() || 'HH:mm:ss', previewTimezone)" :note="previewTimezone" :tokens="FORMAT_TOKENS" />
+    <FormatPreview :value="formatDateString(now, format() || 'HH:mm:ss', previewTimezone)" :note="previewTimezone" :tokens="FORMAT_TOKENS" literals />
   </div>
 </template>
 

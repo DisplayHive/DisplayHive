@@ -19,7 +19,8 @@ function _format(remainingMs: number, fmt: string): string {
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
 
-  return fmt.replace(/DD|D|HH|H|mm|m|ss|s/g, token => {
+  return fmt.replace(/\\(.)|\[([^\]]*)\]|DD|D|HH|H|mm|m|ss|s/g, (token, escaped?: string, literal?: string) => {
+    if (escaped !== undefined || literal !== undefined) return (escaped ?? literal) as string
     switch (token) {
       case "DD": return String(days).padStart(2, "0");
       case "D":  return String(days);

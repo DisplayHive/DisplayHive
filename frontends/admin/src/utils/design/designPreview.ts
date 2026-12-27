@@ -188,7 +188,9 @@ const TICK_SCRIPT = `<script>
       var h24 = parseInt(get('hour'), 10) % 24, minute = get('minute'), second = get('second');
       var wdFull = get('weekday'), h12raw = parseInt(get12('hour'), 10), h12 = h12raw === 0 ? 12 : h12raw;
       var period = (get12('dayPeriod') || (h24 < 12 ? 'AM' : 'PM')).toUpperCase();
-      return fmt.replace(/YYYY|YY|dddd|ddd|MM|M|DD|D|HH|H|hh|h|mm|m|ss|s|A|a/g, function (t) {
+      return fmt.replace(/\\\\(.)|\\[([^\\]]*)\\]|YYYY|YY|dddd|ddd|MM|M|DD|D|HH|H|hh|h|mm|m|ss|s|A|a/g, function (t, escaped, literal) {
+        if (escaped !== undefined) return escaped;
+        if (literal !== undefined) return literal;
         switch (t) {
           case 'YYYY': return year; case 'YY': return year.slice(-2);
           case 'dddd': return wdFull; case 'ddd': return wdShort;
@@ -210,7 +212,9 @@ const TICK_SCRIPT = `<script>
     var hours = Math.floor((totalSeconds % 86400) / 3600);
     var minutes = Math.floor((totalSeconds % 3600) / 60);
     var seconds = totalSeconds % 60;
-    return fmt.replace(/DD|D|HH|H|mm|m|ss|s/g, function (t) {
+    return fmt.replace(/\\\\(.)|\\[([^\\]]*)\\]|DD|D|HH|H|mm|m|ss|s/g, function (t, escaped, literal) {
+      if (escaped !== undefined) return escaped;
+      if (literal !== undefined) return literal;
       switch (t) {
         case 'DD': return String(days).padStart(2, '0'); case 'D': return String(days);
         case 'HH': return String(hours).padStart(2, '0'); case 'H': return String(hours);

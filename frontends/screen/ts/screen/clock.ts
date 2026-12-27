@@ -73,7 +73,8 @@ function _format(d: Date, fmt: string, timezone: string): string {
     const h12    = h12raw === 0 ? 12 : h12raw;
     const period = (get12('dayPeriod') || (h24 < 12 ? 'AM' : 'PM')).toUpperCase();
 
-    return fmt.replace(/YYYY|YY|dddd|ddd|MM|M|DD|D|HH|H|hh|h|mm|m|ss|s|A|a/g, token => {
+    return fmt.replace(/\\(.)|\[([^\]]*)\]|YYYY|YY|dddd|ddd|MM|M|DD|D|HH|H|hh|h|mm|m|ss|s|A|a/g, (token, escaped?: string, literal?: string) => {
+      if (escaped !== undefined || literal !== undefined) return (escaped ?? literal) as string
       switch (token) {
         case 'YYYY': return year;
         case 'YY':   return year.slice(-2);

@@ -37,3 +37,20 @@ describe('countdown preview', () => {
     expect(formatCountdownTarget(null)).toBe('')
   })
 })
+
+describe('literal text in a format', () => {
+  const day = 3 * 86400 * 1000
+  const d = new Date('2024-06-07T14:05:09Z')
+
+  it('is taken as it is in [brackets] or after a backslash', () => {
+    expect(formatCountdownString(day, '[Day]: D')).toBe('Day: 3')
+    expect(formatCountdownString(day, '\\Day: D')).toBe('Day: 3')
+    expect(formatCountdownString(day, '[Days left]: D')).toBe('Days left: 3')
+    expect(formatDateString(d, '[Today is] dddd, \\a\\t HH:mm', 'UTC')).toBe('Today is Friday, at 14:05')
+  })
+
+  it('leaves real brackets to a backslash, and a lone bracket alone', () => {
+    expect(formatDateString(d, '\\[HH:mm\\]', 'UTC')).toBe('[14:05]')
+    expect(formatDateString(d, '[ HH', 'UTC')).toBe('[ 14')
+  })
+})
