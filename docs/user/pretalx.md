@@ -69,7 +69,7 @@ type, pick:
 - which schedule (API source)/room to pull from,
 - a room name filter,
 - how many sessions to show,
-- which schedule fields/columns to display,
+- which schedule fields/columns to display, in which order (drag a row by its handle),
 - layout (list or track list),
 - toggles like "show author under title" or "group by day".
 

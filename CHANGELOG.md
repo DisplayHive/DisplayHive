@@ -23,6 +23,8 @@ they are called out under **Breaking changes**.
 
 ### Added
 
+- **Reorder schedule table columns:** the fields of a *Schedule Table* (and the columns of its track list) are dragged
+  into order by a handle, or moved with the arrow keys.
 - **Conference Schedule reads Hub v2:** the Pretalx plugin, now called *Conference Schedule* (1.2.0; its handler is
   *Schedule Table*), also reads c3voc "schedule v2" files such as the CCC Hub's `fahrplan.v2.json`, next to Pretalx.
   Ids, rights and existing content are unchanged.

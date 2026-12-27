@@ -156,6 +156,44 @@ const addTracklistColumn = () => {
   patch({ tracklist_columns: serializeColumns(rows) })
 }
 
+// --- Reordering both lists: drag a row by its handle (or focus the handle and use the arrow keys) ---
+type ColumnList = 'fields' | 'tracklist_columns'
+const dragged = ref<{ list: ColumnList; index: number } | null>(null)
+const dropIndex = ref<number | null>(null)
+
+const moveColumn = (list: ColumnList, from: number, to: number) => {
+  const rows = parseColumns(props.modelValue[list])
+  if (from === to || !rows[from] || to < 0 || to >= rows.length) return
+  rows.splice(to, 0, ...rows.splice(from, 1))
+  patch({ [list]: serializeColumns(rows) })
+}
+const onDragStart = (event: DragEvent, list: ColumnList, index: number) => {
+  dragged.value = { list, index }
+  if (!event.dataTransfer) return
+  event.dataTransfer.effectAllowed = 'move'
+  event.dataTransfer.setData('text/plain', String(index))     // Firefox starts no drag without data
+  const row = (event.target as HTMLElement).closest('.tracklist-cols-row')
+  if (row) event.dataTransfer.setDragImage(row, 0, 0)
+}
+const onDragOver = (event: DragEvent, list: ColumnList, index: number) => {
+  if (dragged.value?.list !== list) return                    // not one of this list's rows: no drop here
+  event.preventDefault()
+  dropIndex.value = index
+}
+const onDragEnd = () => {
+  dragged.value = null
+  dropIndex.value = null
+}
+const onDrop = (list: ColumnList, index: number) => {
+  if (dragged.value?.list === list) moveColumn(list, dragged.value.index, index)
+  onDragEnd()
+}
+const dropClass = (list: ColumnList, index: number) => {
+  const from = dragged.value
+  if (from?.list !== list || dropIndex.value !== index || from.index === index) return undefined
+  return from.index < index ? 'drop-after' : 'drop-before'
+}
+
 // Which fields are relevant depends on `type` — mirrors _render_pretalx_table's own
 // per-type behavior (e.g. a Tracklist doesn't use a room filter or line count).
 const VISIBLE_FOR_TYPE: Record<string, string[]> = {
@@ -238,8 +276,21 @@ const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
       <div class="field">
         <label>Fields</label>
         <div :class="['tracklist-cols-editor', { 'pretalx-disabled': isFieldLocked('fields') }]">
-          <div class="tracklist-cols-header"><span>Field</span><span>Header</span><span></span></div>
-          <div v-for="(row, idx) in eventFieldRows" :key="idx" class="tracklist-cols-row">
+          <div class="tracklist-cols-header"><span></span><span>Field</span><span>Header</span><span></span></div>
+          <div v-for="(row, idx) in eventFieldRows" :key="idx" class="tracklist-cols-row" :class="dropClass('fields', idx)" @dragover="onDragOver($event, 'fields', idx)" @drop.prevent="onDrop('fields', idx)">
+            <button
+              type="button"
+              class="drag-handle"
+              draggable="true"
+              title="Drag to reorder (or use the arrow keys)"
+              aria-label="Move field"
+              @dragstart="onDragStart($event, 'fields', idx)"
+              @dragend="onDragEnd"
+              @keydown.up.prevent="moveColumn('fields', idx, idx - 1)"
+              @keydown.down.prevent="moveColumn('fields', idx, idx + 1)"
+            >
+              <i class="pi pi-bars"></i>
+            </button>
             <Select
               :modelValue="row.key || null"
               @update:modelValue="(v: string | null) => updateEventFieldKey(idx, v ?? '')"
@@ -319,8 +370,21 @@ const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
       <div class="field">
         <label>Tracklist Columns</label>
         <div :class="['tracklist-cols-editor', { 'pretalx-disabled': isFieldLocked('tracklist_columns') }]">
-          <div class="tracklist-cols-header"><span>Field</span><span>Header</span><span></span></div>
-          <div v-for="(row, idx) in tracklistRows" :key="idx" class="tracklist-cols-row">
+          <div class="tracklist-cols-header"><span></span><span>Field</span><span>Header</span><span></span></div>
+          <div v-for="(row, idx) in tracklistRows" :key="idx" class="tracklist-cols-row" :class="dropClass('tracklist_columns', idx)" @dragover="onDragOver($event, 'tracklist_columns', idx)" @drop.prevent="onDrop('tracklist_columns', idx)">
+            <button
+              type="button"
+              class="drag-handle"
+              draggable="true"
+              title="Drag to reorder (or use the arrow keys)"
+              aria-label="Move column"
+              @dragstart="onDragStart($event, 'tracklist_columns', idx)"
+              @dragend="onDragEnd"
+              @keydown.up.prevent="moveColumn('tracklist_columns', idx, idx - 1)"
+              @keydown.down.prevent="moveColumn('tracklist_columns', idx, idx + 1)"
+            >
+              <i class="pi pi-bars"></i>
+            </button>
             <Select
               :modelValue="row.key || null"
               @update:modelValue="(v: string | null) => updateTracklistKey(idx, v ?? '')"
@@ -459,9 +523,26 @@ const isVisible = (key: keyof typeof VISIBLE_FOR_TYPE): boolean =>
 .tracklist-cols-header,
 .tracklist-cols-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 36px;
+  grid-template-columns: 24px 1fr 1fr 36px;
   gap: 0.5rem;
   align-items: center;
+}
+
+.drag-handle {
+  border: none;
+  background: none;
+  padding: 0.25rem 0;
+  cursor: grab;
+  color: var(--p-text-muted-color, #6b7280);
+}
+
+/* Where the dragged row will land. */
+.tracklist-cols-row.drop-before {
+  box-shadow: 0 -2px 0 var(--p-primary-color, #10b981);
+}
+
+.tracklist-cols-row.drop-after {
+  box-shadow: 0 2px 0 var(--p-primary-color, #10b981);
 }
 
 .tracklist-cols-header {
