@@ -72,6 +72,18 @@ describe("stream player", () => {
     expect(hls.instances[0]!.destroy).toHaveBeenCalled();
   });
 
+  it("hands a playlist hls.js may not load to the browser's own player", async () => {
+    HTMLMediaElement.prototype.canPlayType = () => "maybe";
+    const video = show('data-stream-src="http://x/a.m3u8" data-stream-type="hls"');
+    startStreams(document.body, log);
+    await vi.waitFor(() => expect(hls.instances).toHaveLength(1));
+    hls.instances[0]!.handlers.get("error")!("error", { fatal: true, details: "manifestLoadError" });
+    await vi.waitFor(() => expect(video.getAttribute("src")).toBe("http://x/a.m3u8"));
+    expect(hls.instances[0]!.destroy).toHaveBeenCalled();
+    expect(hls.instances).toHaveLength(1);
+    HTMLMediaElement.prototype.canPlayType = () => "";
+  });
+
   it("is muted unless sound is wanted, and falls back to muted when the browser refuses", async () => {
     const quiet = show('data-stream-src="https://x/a.mp4" data-stream-type="file"');
     startStreams(document.body, log);

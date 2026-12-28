@@ -13,6 +13,8 @@ interface Player {
   /** Stops what belongs to the current attempt. */
   stop: () => void;
   retry?: ReturnType<typeof setTimeout>;
+  /** HLS through the browser itself: hls.js could not load the playlist. */
+  native?: boolean;
 }
 
 const players = new Map<HTMLVideoElement, Player>();
@@ -50,10 +52,20 @@ async function attach(video: HTMLVideoElement, player: Player, log: Log): Promis
     if (kind === "hls") {
       const { default: Hls } = await import("hls.js");
       if (gone()) return;
-      if (Hls.isSupported()) {
+      if (Hls.isSupported() && !player.native) {
         const hls = new Hls();
         hls.on(Hls.Events.ERROR, (_event, data) => {
-          if (data.fatal) fail(data.details);
+          if (!data.fatal) return;
+          // hls.js fetches the playlist itself, so the stream's server has to allow that (CORS). A browser that
+          // plays HLS on its own does not need it.
+          if (data.details === "manifestLoadError" && video.canPlayType("application/vnd.apple.mpegurl")) {
+            log("info", "stream", `${url}: hls.js cannot load it (CORS?), using the browser's own HLS player`);
+            player.stop();
+            player.native = true;
+            void attach(video, player, log);
+            return;
+          }
+          fail(data.details);
         });
         hls.on(Hls.Events.MANIFEST_PARSED, () => play(video));
         hls.loadSource(url);
@@ -64,7 +76,7 @@ async function attach(video: HTMLVideoElement, player: Player, log: Log): Promis
         };
         return;
       }
-      video.src = url; // a browser without Media Source Extensions that plays HLS itself
+      video.src = url; // the browser's own HLS player (no CORS needed, or no Media Source Extensions)
     } else if (kind === "dash") {
       const { MediaPlayer } = await import("dashjs");
       if (gone()) return;

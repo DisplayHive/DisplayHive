@@ -24,7 +24,8 @@ A stream that fails or is not on air yet is tried again every five seconds.
 ## What the screen needs
 
 * **The screen fetches the stream itself**, not the DisplayHive server: every screen must be able to reach the address.
-* **HLS and DASH need CORS**: the stream's server has to send `Access-Control-Allow-Origin`.
+* **HLS and DASH need CORS**: the stream's server has to send `Access-Control-Allow-Origin`. (VLC does not care, a
+  browser does.) Without it, HLS still plays on a browser with its own HLS player (recent Chromium); DASH does not.
 * A screen served over **https** plays only `https://` streams.
 * **Codecs**: the screen's browser must decode the stream. Some Chromium and Firefox builds lack H.264 and AAC.
 * **Sound**: browsers start a video with sound only if they are allowed to. Start the kiosk's Chromium with
