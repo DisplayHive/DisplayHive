@@ -142,6 +142,7 @@ def broadcast_import_update(socketio, app, db) -> None:
     from application.admin.layouts.helper import emit_layouts_update, emit_containers_update
     from application.admin.contenttypes.helper import emit_contenttypes_update
     from application.admin.content.queries import emit_all_content_element
+    from application.admin.fonts.sockethandlers import emit_fonts
     from application.utils import reload_devices_on_all_screens
 
     try:
@@ -149,6 +150,7 @@ def broadcast_import_update(socketio, app, db) -> None:
         emit_containers_update(socketio, app, db, room='admins')
         emit_contenttypes_update(socketio, app, db, room='admins')
         emit_all_content_element(socketio, db, room='admins')
+        emit_fonts(socketio, db, room='admins')
     except Exception:
         logger.exception('Error broadcasting admin update after import')
     try:
@@ -168,12 +170,14 @@ def _finish_import(result: dict, *, app, db, socketio, media_folder: str, rendit
     return result
 
 
-def restore_from_zip_bytes(raw: bytes, *, app, db, socketio, media_folder: str, renditions_folder: str) -> dict:
-    """Replace the media folder + database from an export-format ZIP's bytes.
+def restore_from_zip_bytes(raw: bytes, *, app, db, socketio, media_folder: str, renditions_folder: str,
+                           fonts_folder: str) -> dict:
+    """Replace the media/fonts folders + database from an export-format ZIP's bytes.
 
     Used by the demo importer, which always does a full reset: pull db.json out
-    of the zip, wipe the media folder and restore any files it contains, then
-    run import_database with selection=None, mode='reset'.
+    of the zip, wipe the media and fonts folders, restore the media files it
+    contains, then run import_database with selection=None, mode='reset' (which
+    validates and restores any font files from the zip's fonts/ folder).
     """
     from application.admin.importexport.importer import import_database
 
@@ -182,19 +186,22 @@ def restore_from_zip_bytes(raw: bytes, *, app, db, socketio, media_folder: str, 
             return {'success': False, 'error': 'ZIP does not contain db.json'}
         db_payload = json.loads(zf.read('db.json').decode('utf-8'))
         wipe_media(media_folder, renditions_folder)
+        wipe_folder_contents(fonts_folder)
         extract_all_media(zf, media_folder)
-
-    result = import_database(app, db, db_payload, selection=None, mode='reset')
+        result = import_database(app, db, db_payload, selection=None, mode='reset',
+                                 font_archive=zf, fonts_folder=fonts_folder)
     return _finish_import(result, app=app, db=db, socketio=socketio,
                           media_folder=media_folder, renditions_folder=renditions_folder)
 
 
 # --- Export ------------------------------------------------------------------------
 
-def build_export_zip(app, db, selection: Optional[dict], media_folder: str) -> io.BytesIO:
-    """A ZIP with db.json plus the matching media files for the selected
+def build_export_zip(app, db, selection: Optional[dict], media_folder: str,
+                     fonts_folder: Optional[str] = None) -> io.BytesIO:
+    """A ZIP with db.json plus the matching media and font files for the selected
     entities (selection None = everything), ready to stream."""
     from application.admin.importexport.exporter import export_database
+    from application.utils.fonts import sanitize_imported_font_filename
 
     export_data = export_database(app, db, selection)
 
@@ -208,6 +215,15 @@ def build_export_zip(app, db, selection: Optional[dict], media_folder: str) -> i
             for m in export_data.get('media', [])
         }
 
+    # Fonts are bundled as `fonts/<stored filename>` (flat folder), and only for
+    # Font rows in the resolved export. Only plain safe basenames are written; a
+    # hand-edited DB row can't make the export walk outside the fonts folder.
+    selected_font_filenames = set()
+    for row in export_data.get('fonts', []):
+        safe_name, _fmt = sanitize_imported_font_filename(row.get('filename'))
+        if safe_name:
+            selected_font_filenames.add(safe_name)
+
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
         zf.writestr('db.json', json.dumps(export_data, indent=2))
@@ -219,6 +235,10 @@ def build_export_zip(app, db, selection: Optional[dict], media_folder: str) -> i
                     if selected_rel_paths is not None and rel.replace(os.sep, '/') not in selected_rel_paths:
                         continue
                     zf.write(abs_path, os.path.join('media', rel))
+        if fonts_folder and os.path.isdir(fonts_folder):
+            for entry in os.scandir(fonts_folder):
+                if entry.is_file() and entry.name in selected_font_filenames:
+                    zf.write(entry.path, f'fonts/{entry.name}')
     buf.seek(0)
     return buf
 
@@ -305,9 +325,14 @@ def cleanup_stale_stages(stage_dir: str, max_age: int = IMPORT_STAGE_MAX_AGE) ->
 
 
 def apply_staged_import(stage_dir: str, token: str, *, selection, mode: str, conflict_resolution: str,
-                        app, db, socketio, media_folder: str, renditions_folder: str) -> Optional[dict]:
+                        app, db, socketio, media_folder: str, renditions_folder: str,
+                        fonts_folder: str) -> Optional[dict]:
     """Finish a staged import: apply the selection/mode/conflict resolution,
     restore matching media files, then discard the staged upload.
+
+    A reset import wipes the media and fonts folders as well as the database
+    (and the staged zip is passed to import_database so accepted font files are
+    validated and extracted under fresh server-generated names).
 
     Returns the import result, or None if the staged upload doesn't exist
     (expired or unknown token).
@@ -321,16 +346,21 @@ def apply_staged_import(stage_dir: str, token: str, *, selection, mode: str, con
         db_payload = json.load(f)
 
     try:
-        # Reset implies a full media wipe first, matching the old
+        # Reset implies a full database + media + fonts wipe first, matching the
         # whole-database-reset behaviour; merge leaves existing files alone.
         if mode == 'reset':
             wipe_media(media_folder, renditions_folder)
+            wipe_folder_contents(fonts_folder)
         if os.path.isfile(zip_path):
             with zipfile.ZipFile(zip_path, 'r') as zf:
                 extract_selected_media(zf, db_payload, selection, media_folder)
-
-        result = import_database(app, db, db_payload, selection=selection, mode=mode,
-                                 conflict_resolution=conflict_resolution)
+                result = import_database(app, db, db_payload, selection=selection, mode=mode,
+                                         conflict_resolution=conflict_resolution,
+                                         font_archive=zf, fonts_folder=fonts_folder)
+        else:
+            result = import_database(app, db, db_payload, selection=selection, mode=mode,
+                                     conflict_resolution=conflict_resolution,
+                                     font_archive=None, fonts_folder=fonts_folder)
         return _finish_import(result, app=app, db=db, socketio=socketio,
                               media_folder=media_folder, renditions_folder=renditions_folder)
     finally:

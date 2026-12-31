@@ -2,8 +2,9 @@
 
 DisplayHive keeps two kinds of data: the **database** (content, screens,
 users, rights, devices and their keys, settings, SSO providers) and the
-**uploaded media** in the data directory. This page explains what is saved
-automatically, how to update without risking either, and how to get back.
+**uploaded files** in the data directory (media and custom fonts). This page
+explains what is saved automatically, how to update without risking either,
+and how to get back.
 
 !!! warning "Copy the backups off this machine"
     Backups are written to `DATA_DIR/backups` (Docker: the `backups` volume).
@@ -19,10 +20,11 @@ automatically, how to update without risking either, and how to get back.
 | **Database, scheduled** | every `BACKUP_INTERVAL_HOURS` (default 24; the first one runs shortly after the app has started) | the newest `BACKUP_KEEP` (default 7) |
 | **Database, before a migration** | before every update that changes the database schema | the backups of the last `MIGRATION_BACKUPS_KEEP` upgrades (default 3) |
 | **Database, before a restore** | when you run `restore` | the newest 5 |
-| **Media** (optional) | every `BACKUP_MEDIA_INTERVAL_DAYS` days (default 0 = off), or `backup --media` | the newest `BACKUP_MEDIA_KEEP` (default 2) |
+| **Media and custom fonts** (optional) | every `BACKUP_MEDIA_INTERVAL_DAYS` days (default 0 = off), or `backup --media` | the newest `BACKUP_MEDIA_KEEP` (default 2) |
 
 Previews and renditions are regenerated (**Sync previews** on the Media page)
-and not included. Set `BACKUP_INTERVAL_HOURS=0` to turn scheduled database
+and not included. The media archive holds two top-level folders: `media/`
+(uploaded media) and `fonts/` (uploaded custom fonts). Set `BACKUP_INTERVAL_HOURS=0` to turn scheduled database
 backups off. The backup before a migration is separate and stays on
 (`MIGRATION_BACKUP=off` skips it — only if you have your own).
 
@@ -92,9 +94,9 @@ With NixOS use the `displayhive-<name>` command.
 3. **Start DisplayHive.** It migrates the restored database to the current
    version.
 
-Restoring only replaces the database. **Media** come back from a media archive:
-stop the app, then `tar -xf media-….tar -C DATA_DIR` (the archive contains a
-`media/` folder).
+Restoring only replaces the database. **Media and custom fonts** come back from a media archive:
+stop the app, then `tar -xf media-….tar -C DATA_DIR` (the archive contains
+`media/` and `fonts/` folders).
 
 A backup can be restored on the same PostgreSQL **major version** it was made
 from. The tools therefore have to match the server: the Docker image contains
@@ -127,8 +129,8 @@ version):
 pg_dump --format=custom --no-owner --file displayhive.dump "$DATABASE_URL"
 ```
 
-and the volumes `media`, `media_previews`, `media_renditions` (or `DATA_DIR`)
-can be copied with your usual file backup. Do not copy a running SQLite
+and the volumes `media`, `media_previews`, `media_renditions`, `fonts` (or
+`DATA_DIR`) can be copied with your usual file backup. Do not copy a running SQLite
 database file (development only); use `flask dh backup`.
 
 ## Settings
@@ -137,8 +139,8 @@ database file (development only); use `flask dh backup`.
 |---|---|---|
 | `BACKUP_INTERVAL_HOURS` | `24` | Hours between scheduled database backups, `0` = off |
 | `BACKUP_KEEP` | `7` | Scheduled database backups to keep |
-| `BACKUP_MEDIA_INTERVAL_DAYS` | `0` | Days between media archives, `0` = off |
-| `BACKUP_MEDIA_KEEP` | `2` | Media archives to keep |
+| `BACKUP_MEDIA_INTERVAL_DAYS` | `0` | Days between media/font archives, `0` = off |
+| `BACKUP_MEDIA_KEEP` | `2` | Media/font archives to keep |
 | `MIGRATION_BACKUP` | `on` | `off`: migrate without a backup first |
 | `MIGRATION_BACKUPS_KEEP` | `3` | Upgrades whose backups are kept |
 

@@ -9,6 +9,7 @@ and backups/volumes cover a single directory::
     ├── media/                0750  uploads, served at /static/media/
     ├── media_previews/       0750  thumbnails, served at /static/media_previews/
     ├── media_renditions/     0750  scaled copies, served at /static/media_renditions/
+    ├── fonts/                0750  uploaded custom fonts, served at /fonts/<file> only for an existing Font row
     ├── icons/                0750  installed icon libraries, served at /static/icons/ (application/admin/icons/libraries.py)
     ├── import-staging/       0700  uploaded import files between preview and confirm
     └── backups/              0700  database dumps and media archives (application/core/backup.py)
@@ -50,6 +51,7 @@ class DataPaths:
     media: str
     media_previews: str
     media_renditions: str
+    fonts: str
     import_staging: str
     backups: str
     icons: str
@@ -92,6 +94,7 @@ def resolve(environ=None, app_root: str | None = None) -> DataPaths:
         media=resolved['media'],
         media_previews=resolved['media_previews'],
         media_renditions=resolved['media_renditions'],
+        fonts=os.path.join(data_dir, 'fonts'),
         import_staging=os.path.join(data_dir, 'import-staging'),
         backups=os.path.join(data_dir, 'backups'),
         icons=os.path.join(data_dir, 'icons'),
@@ -125,6 +128,7 @@ def ensure_dirs(paths: DataPaths) -> None:
     _make_dir(paths.data_dir, 0o750)
     for name in MEDIA_DIRS:
         _make_dir(getattr(paths, name), 0o750)
+    _make_dir(paths.fonts, 0o750)
     _make_dir(paths.icons, 0o750)
     _make_dir(paths.plugins, 0o750)
     _make_dir(paths.import_staging, 0o700)

@@ -9,6 +9,13 @@ they are called out under **Breaking changes**.
 
 ### Added
 
+- **Custom fonts:** admins can upload their own TTF, OTF, WOFF or WOFF2 fonts (up to 10 MB each) under
+  Designs → More actions → **Custom Fonts** and pick them in every **Font Family** dropdown (Global Styles and the
+  Layout editor's Container Design). Uploads are checked by extension and magic bytes; files are stored under
+  `DATA_DIR/fonts` and served at `/fonts/<file>` only while a Font row names them. Fonts travel with selective
+  exports and imports (`fonts/` folder in the ZIP, version 14): imports validate every file, skip unsafe or
+  duplicate entries and never overwrite existing fonts with skipped rows. Screens cache uploaded fonts for offline
+  playback. Only upload fonts you have a licence to use and share — exports include the font files.
 - **Stream plugin:** a new field handler plays HLS, DASH, MP4 and WebM from an address, muted unless "Sound on" is
   ticked. For HLS and DASH the screen's Content-Security-Policy now allows `connect-src https:` and `worker-src blob:`.
 - **Column width and Nowrap for schedule tables:** every column of a Conference Schedule table or track list can get a

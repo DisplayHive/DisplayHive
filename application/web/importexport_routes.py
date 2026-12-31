@@ -25,6 +25,9 @@ def register_importexport_routes(app, db, socketio):
     def renditions_folder():
         return app.config['MEDIA_RENDITIONS_FOLDER']
 
+    def fonts_folder():
+        return app.config['FONTS_FOLDER']
+
     def stage_dir():
         return app.config['UPLOAD_STAGING_DIR']
 
@@ -44,7 +47,7 @@ def register_importexport_routes(app, db, socketio):
         entities (selection omitted/null = everything) and stream it."""
         payload = request.get_json(silent=True) or {}
         selection = payload.get('selection')  # dict[type, [uuid,...]] or None = everything
-        buf = service.build_export_zip(app, db, selection, media_folder())
+        buf = service.build_export_zip(app, db, selection, media_folder(), fonts_folder())
         return send_file(
             buf,
             as_attachment=True,
@@ -91,6 +94,7 @@ def register_importexport_routes(app, db, socketio):
             conflict_resolution=payload.get('conflict_resolution') or 'skip',
             app=app, db=db, socketio=socketio,
             media_folder=media_folder(), renditions_folder=renditions_folder(),
+            fonts_folder=fonts_folder(),
         )
         if result is None:
             return jsonify({'success': False,
@@ -135,6 +139,7 @@ def register_importexport_routes(app, db, socketio):
             result = service.restore_from_zip_bytes(
                 raw, app=app, db=db, socketio=socketio,
                 media_folder=media_folder(), renditions_folder=renditions_folder(),
+                fonts_folder=fonts_folder(),
             )
         except zipfile.BadZipFile:
             return jsonify({'success': False, 'error': 'Invalid ZIP file'}), 400

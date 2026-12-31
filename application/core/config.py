@@ -183,12 +183,13 @@ def apply_config(app, paths: data_paths.DataPaths, environ: Mapping[str, str]) -
             legacy['path'], legacy['kind'], paths.data_dir,
         )
     cfg = app.config
-    # Every on-disk location (DATA_DIR: media, previews, renditions, import
-    # staging, the SQLite file) comes from application/core/paths.py.
+    # Every on-disk location (DATA_DIR: media, previews, renditions, fonts,
+    # import staging, the SQLite file) comes from application/core/paths.py.
     cfg['DATA_DIR'] = paths.data_dir
     cfg['MEDIA_FOLDER'] = paths.media
     cfg['PREVIEW_FOLDER'] = paths.media_previews
     cfg['MEDIA_RENDITIONS_FOLDER'] = paths.media_renditions
+    cfg['FONTS_FOLDER'] = paths.fonts
     cfg['ICON_LIBRARIES_FOLDER'] = paths.icons
     cfg['PLUGINS_FOLDER'] = paths.plugins
     # Where the Plugins page looks for plugins to install (a catalog.json); empty: no catalog.

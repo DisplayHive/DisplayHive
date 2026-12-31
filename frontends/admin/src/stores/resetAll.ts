@@ -1,5 +1,6 @@
 import { useContentStore } from './content'
 import { useDevicesStore } from './devices'
+import { useFontsStore } from './fonts'
 import { useHelpStore } from './help'
 import { useMediaStore } from './media'
 import { usePluginsStore } from './plugins'
@@ -20,6 +21,7 @@ import { useSettingsStore } from './settings'
 export function resetSessionStores(): void {
   useContentStore().reset()
   useDevicesStore().reset()
+  useFontsStore().reset()
   useHelpStore().reset()
   useMediaStore().reset()
   usePluginsStore().reset()

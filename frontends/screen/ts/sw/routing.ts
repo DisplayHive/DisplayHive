@@ -6,8 +6,9 @@
  *  - `dh-screen-static-<ASSET_VERSION>`: the page (`/`) and what it is made of — the bundle, its
  *    chunks and assets, logos, icons. A new release has a new version, so its worker starts a fresh
  *    cache and deletes the old ones.
- *  - `dh-screen-media`: uploaded media and their previews/renditions, and the installed icons. A file's URL never changes
- *    its content, so this cache has no version; it is kept to MEDIA_MAX_ENTRIES (oldest out first).
+ *  - `dh-screen-media`: uploaded media and their previews/renditions, uploaded custom fonts (so a Design's
+ *    @font-face rules still load offline), and the installed icons. A file's URL never changes its content,
+ *    so this cache has no version; it is kept to MEDIA_MAX_ENTRIES (oldest out first).
  */
 
 export type Strategy = "page" | "static" | "media" | "bypass";
@@ -22,7 +23,7 @@ const STATIC_PREFIXES = ["/dist/screen/", "/screen/assets/"];
 /** Files of an installed plugin: the URL carries the plugin's version, so its content never changes. */
 const PLUGIN_ASSET = /^\/api\/plugins\/[^/]+\/assets\//;
 const STATIC_FILES = ["/logo_bl.png", "/logo_wh.png", "/favicon.ico", "/favicon-32x32.png", "/favicon-16x16.png", "/apple-touch-icon.png"];
-const MEDIA_PREFIXES = ["/static/media/", "/static/media_previews/", "/static/media_renditions/", "/static/icons/"];
+const MEDIA_PREFIXES = ["/static/media/", "/static/media_previews/", "/static/media_renditions/", "/static/icons/", "/fonts/"];
 /** The icon libraries' index files change when one is installed or removed: always from the network. */
 const ICON_INDEXES = ["/static/icons/manifest.json", "/static/icons/libraries.json"];
 /** The worker script itself and Socket.IO must never be served from a cache. */

@@ -47,7 +47,7 @@ def migrate_command(no_backup):
 
 
 @dh.command('backup')
-@click.option('--media', 'with_media', is_flag=True, help='Also archive the uploaded media (previews are regenerated, not included).')
+@click.option('--media', 'with_media', is_flag=True, help='Also archive the uploaded media and custom fonts (previews are regenerated, not included).')
 def backup_command(with_media):
     """Back up the database now (and, with --media, the uploaded files)."""
     from flask import current_app
@@ -56,7 +56,9 @@ def backup_command(with_media):
     try:
         written = [backup.create_db_backup(engine, directory, 'manual')]
         if with_media:
-            written.append(backup.create_media_backup(current_app.config['MEDIA_FOLDER'], directory))
+            written.append(backup.create_media_backup(
+                current_app.config['MEDIA_FOLDER'], directory, fonts_dir=current_app.config['FONTS_FOLDER'],
+            ))
     except backup.BackupError as exc:
         raise click.ClickException(str(exc))
     for path in written:

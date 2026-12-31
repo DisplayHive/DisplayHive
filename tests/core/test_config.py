@@ -109,6 +109,7 @@ def test_apply_config_sqlite_only_when_asked_for_and_media_folders(tmp_path):
     assert app.config['SQLITE_IN_USE'] is True
     assert app.config['MEDIA_FOLDER'].startswith(str(tmp_path))
     assert app.config['MEDIA_RENDITIONS_FOLDER'].startswith(str(tmp_path))
+    assert app.config['FONTS_FOLDER'].startswith(str(tmp_path))
 
 
 def test_apply_config_flags_the_default_secret_key_and_wildcard_cors(tmp_path):

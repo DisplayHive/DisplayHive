@@ -123,7 +123,7 @@ def backup_loop(app, db, socketio) -> None:
         try:
             with app.app_context():
                 for path in backup.run_scheduled(db.engine, app.config['BACKUP_DIR'], app.config['MEDIA_FOLDER'],
-                                                 app.config['BACKUP_SETTINGS']):
+                                                 app.config['BACKUP_SETTINGS'], fonts_dir=app.config['FONTS_FOLDER']):
                     logger.info('Backup written: %s', path.name)
         except backup.BackupError as e:
             logger.warning('Scheduled backup failed: %s', e)

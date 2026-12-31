@@ -82,6 +82,7 @@ def test_apply_staged_import_returns_none_for_an_unknown_token(tmp_path):
     assert service.apply_staged_import(
         str(tmp_path), 'does-not-exist', selection=None, mode='reset', conflict_resolution='skip',
         app=None, db=None, socketio=None, media_folder=str(tmp_path), renditions_folder=str(tmp_path / 'r'),
+        fonts_folder=str(tmp_path / 'fonts'),
     ) is None
 
 

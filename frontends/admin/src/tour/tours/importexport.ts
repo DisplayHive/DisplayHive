@@ -12,7 +12,7 @@ export const importExportTour: TourDefinition = {
       selector: '[data-tour="importexport-page"]',
       title: 'Import / Export',
       description:
-        'Not a full system backup — it covers display content (screens, designs, layouts, content, media, devices) and general app settings. Admin accounts, API keys, and log files are never included.',
+        'Not a full system backup — it covers display content (screens, designs, layouts, content, media, custom fonts, devices) and general app settings. Admin accounts, API keys, and log files are never included.',
       side: 'bottom',
     },
     {
@@ -24,7 +24,7 @@ export const importExportTour: TourDefinition = {
     {
       selector: '[data-tour="importexport-download-button"]',
       title: 'Download',
-      description: 'Downloads a ZIP containing db.json and a media/ folder — keep this somewhere safe before a risky change.',
+      description: 'Downloads a ZIP containing db.json, a media/ folder and a fonts/ folder — keep this somewhere safe before a risky change.',
       side: 'top',
     },
     {
@@ -43,7 +43,7 @@ export const importExportTour: TourDefinition = {
     {
       selector: '[data-tour="importexport-mode-row"]',
       title: 'Import mode',
-      description: 'Merge adds the selection alongside existing data; Reset wipes the database and media folder first, then imports.',
+      description: 'Merge adds the selection alongside existing data; Reset wipes the database, media and fonts folders first, then imports.',
       side: 'top',
     },
     {
@@ -56,7 +56,7 @@ export const importExportTour: TourDefinition = {
     {
       selector: '[data-tour="importexport-import-actions"]',
       title: 'Import',
-      description: 'In Reset mode this permanently overwrites the entire database and media folder — there\'s no undo, so export a backup first.',
+      description: 'In Reset mode this permanently overwrites the entire database, media folder and fonts folder — there\'s no undo, so export a backup first.',
       side: 'top',
     },
     {

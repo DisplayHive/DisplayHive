@@ -65,6 +65,7 @@ services:
       - media:/data/media
       - media_previews:/data/media_previews
       - media_renditions:/data/media_renditions
+      - fonts:/data/fonts
       # Database dumps (daily, and before each migration). On the same disk as the
       # data, so also copy them elsewhere — or bind-mount a directory on another disk here.
       - backups:/data/backups
@@ -89,5 +90,6 @@ volumes:
   media:
   media_previews:
   media_renditions:
+  fonts:
   backups:
   pgdata:
