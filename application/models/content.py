@@ -414,3 +414,24 @@ class Media(db.Model):
     file_size: Mapped[int] = mapped_column(Integer, nullable=True)  # File size in bytes
     created_at: Mapped[datetime] = mapped_column(DateTime)
 
+
+class Font(db.Model):
+    """A user-uploaded webfont usable as a Design's ``font-family``.
+
+    The font file lives under DATA_DIR/fonts (application/core/paths.py) and is
+    served by /fonts/<filename> only while a row with that filename exists. The
+    filename is server-generated and unique, so row and file always match and a
+    file can never be reached just by being on disk. ``name`` is the CSS
+    font-family name; uploads and imports keep it unique case-insensitively.
+    Each upload is one regular face — browsers synthesise bold/italic from it.
+    """
+    __tablename__ = 'font'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    uuid: Mapped[str] = mapped_column(String(36), unique=True, index=True, nullable=False, default=lambda: str(uuid4()))
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    filename: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)  # server-generated stored filename
+    original_filename: Mapped[str] = mapped_column(String(255), nullable=True)
+    format: Mapped[str] = mapped_column(String(20), nullable=False)  # CSS format(): truetype/opentype/woff/woff2
+    file_size: Mapped[int] = mapped_column(Integer, nullable=True)  # bytes
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow_naive)
+

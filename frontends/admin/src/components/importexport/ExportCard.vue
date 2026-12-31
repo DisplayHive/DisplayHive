@@ -91,10 +91,12 @@ onRightsReady(loadExportTree)
     <template #content>
       <p class="description">
         Pick exactly what to export — by type, or individual items within a type. Dependencies
-        (e.g. a Content Type's Layout) are pulled in automatically. The download is a ZIP
-        archive containing <code>db.json</code> and a <code>media/</code> folder. General app
-        settings (e.g. timezone, welcome text, branding toggles) are always included and aren't
-        shown in the tree below.
+        (e.g. a Content Type's Layout, or a custom font a Design references) are pulled in
+        automatically. The download is a ZIP archive containing <code>db.json</code>, a
+        <code>media/</code> folder and a <code>fonts/</code> folder. General app settings
+        (e.g. timezone, welcome text, branding toggles) are always included and aren't shown in
+        the tree below. Because exports include the font files, only upload fonts you have a
+        licence to use and share.
       </p>
       <template v-if="canExport">
         <ProgressBar v-if="exportTreeLoading" mode="indeterminate" class="thin-progress mb-4" />

@@ -5,7 +5,7 @@
  *  - the page (`/`): network first (4 s), then the last copy;
  *  - the bundle, assets, logos, icons: cache first, in a cache named for the release's ASSET_VERSION
  *    (given as `?v=` on this script's URL, so a new release is a new worker with a new cache);
- *  - uploaded media: cache first, bounded;
+ *  - uploaded media and custom fonts: cache first, bounded;
  *  - everything else (Socket.IO, /admin, API) goes straight to the network.
  *
  * Loaded by the page as `/screen-sw.js?v=<ASSET_VERSION>` (see sw-register.ts).

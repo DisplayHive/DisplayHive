@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import type { DesignForm } from '../../types/designForm'
 import { useDefaultColors, colorRefFor } from '../../composables/designs/useDefaultColors'
 import { useSocket } from '../../composables/useSocket'
+import { useFontsStore } from '../../stores/fonts'
 import { FONT_PROPERTIES, type FontProperty } from '../../utils/design/containerFontProperties'
 import DesignPanel from './DesignPanel.vue'
 import ColorPicker from '../ui/ColorPicker.vue'
@@ -17,6 +18,16 @@ import InputNumber from 'primevue/inputnumber'
 const form = defineModel<DesignForm>('form', { required: true })
 const { resolveColorRef, colorDisplayLabel } = useDefaultColors(form)
 const { on, off, emit } = useSocket()
+const fontsStore = useFontsStore()
+
+// Font Family also offers user-uploaded custom fonts (Designs → More actions → Custom Fonts).
+const fontPropertiesWithCustomFonts = computed<FontProperty[]>(() =>
+  FONT_PROPERTIES.map((p) =>
+    p.key === 'font-family'
+      ? { ...p, options: [...(p.options ?? []), ...fontsStore.fontOptions] }
+      : p,
+  ),
+)
 
 // The values live in the form (`form.global_styles`): they are saved with the design and shown in the live
 // preview, and nothing reaches the screens before that. Loaded from the stored ones when the panel appears.
@@ -49,6 +60,7 @@ onMounted(() => {
   if (form.value.id && form.value.global_styles === null) {
     emit('displayhive:admin:cts:get_design_global_styles', { design_id: form.value.id })
   }
+  fontsStore.ensureLoaded()
 })
 onUnmounted(() => off('displayhive:admin:stc:design_global_styles', handleGlobalStyles))
 
@@ -85,7 +97,7 @@ const setColorHex = (prop: string, hex: string | undefined) => {
     header-tour="designs-global-styles-header"
   >
     <div class="font-properties-grid">
-      <div v-for="p in FONT_PROPERTIES" :key="p.key" class="field">
+      <div v-for="p in fontPropertiesWithCustomFonts" :key="p.key" class="field">
         <label>{{ p.label }}</label>
         <InputNumber
           v-if="p.type === 'vh-number'"

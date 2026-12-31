@@ -165,14 +165,34 @@ styling panels are layered in this order (later ones win over earlier ones):
    that cannot animate shows the new content at once; a system setting for
    reduced motion turns every effect into a short fade.
 6. **Global Styles** — font and layout properties (family from a websafe
-   list, variant, weight, stretch, size in vh, line-height, style, color,
-   text-align, display, justify-content, align-items) applied to every
-   container by default. Styling for a single container (font, background,
-   border, padding …) is done in the Layout editor's **Container Design**
-   card instead.
+   list plus any custom fonts you uploaded, variant, weight, stretch, size
+   in vh, line-height, style, color, text-align, display, justify-content,
+   align-items) applied to every container by default. Styling for a single
+   container (font, background, border, padding …) is done in the Layout
+   editor's **Container Design** card instead.
 7. **Custom HTML and CSS** — hand-written HTML/CSS for anything the
    structured options above don't cover; it always renders last and wins
    over every other panel.
+
+### Custom fonts
+
+Open **Designs** and choose **Custom Fonts** from the **More actions** menu
+(next to **New Design**) to upload your own fonts (TTF, OTF, WOFF or WOFF2,
+up to 10 MB each). Give each font a name — that name is the CSS
+`font-family` — and upload the file. Uploaded fonts appear at the bottom of
+every **Font Family** dropdown, both in a design's Global Styles panel and
+in a container's Container Design card in the Layout editor, marked
+`(custom)`.
+
+Each upload is one regular face; if a style asks for bold or italic, the
+browser synthesises it from that face. Font names are unique
+(case-insensitive), so delete an existing font before re-uploading a changed
+version under the same name. Deleting a font removes it from the list and
+from screens immediately; any style still referencing its name falls back
+to its `sans-serif` fallback. Custom fonts are stored under `DATA_DIR/fonts`
+and served from `/fonts/<file>`; they are included in exports and imports
+alongside designs. **Only upload fonts you have a licence to use and
+share** — exports include the font files.
 
 ## Content types
 

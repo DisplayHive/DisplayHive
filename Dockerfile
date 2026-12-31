@@ -103,9 +103,9 @@ ENV DATA_DIR=/data \
 # Give the unprivileged user the writable data dirs. The old /app/static/media* dirs are still
 # created so a pre-DATA_DIR compose.yml that mounts fresh volumes there keeps working (with the
 # migration notice) instead of failing on root-owned mount points.
-RUN mkdir -p /data/media /data/media_previews /data/media_renditions /data/import-staging /data/db /data/backups \
+RUN mkdir -p /data/media /data/media_previews /data/media_renditions /data/fonts /data/import-staging /data/db /data/backups \
     && mkdir -p /app/static/media /app/static/media_previews /app/static/media_renditions \
-    && chmod 750 /data /data/media /data/media_previews /data/media_renditions \
+    && chmod 750 /data /data/media /data/media_previews /data/media_renditions /data/fonts \
     && chmod 700 /data/import-staging /data/db /data/backups \
     && chown displayhive:displayhive /app \
     && chown -R displayhive:displayhive /data /app/static

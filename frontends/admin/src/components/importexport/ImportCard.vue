@@ -27,7 +27,13 @@ const canImport = computed(() => rightsStore.can('importexport.import'))
 const fileInput = ref<HTMLInputElement | null>(null)
 const previewing = ref(false)
 const importing = ref(false)
-const importResult = ref<{ success: boolean; error?: string; counts?: Record<string, number>; skipped_plugin_data?: string[] } | null>(null)
+const importResult = ref<{
+  success: boolean
+  error?: string
+  counts?: Record<string, number>
+  skipped_plugin_data?: string[]
+  skipped_fonts?: Array<{ filename?: string; name?: string; reason: string }>
+} | null>(null)
 
 const importToken = ref<string | null>(null)
 const importIsLegacy = ref(false)
@@ -164,7 +170,7 @@ const triggerImport = () => {
   if (importMode.value === 'reset') {
     confirmDanger({
       message:
-        'This will permanently DELETE all existing data and media files, then replace them with the contents of the selected file. Media files are deleted immediately and cannot be recovered even if the import fails. This cannot be undone. Continue?',
+        'This will permanently DELETE all existing data, media files and uploaded custom fonts, then replace them with the contents of the selected file. Media and font files are deleted immediately and cannot be recovered even if the import fails. This cannot be undone. Continue?',
       header: 'Confirm Import',
       rejectLabel: 'Cancel',
       acceptLabel: 'Import',
@@ -275,7 +281,8 @@ watch(checkedConflictUuids, (uuids) => {
         </div>
 
         <Message v-if="importMode === 'reset'" severity="warn" :closable="false" class="mt-4 mb-4">
-          This permanently overwrites the entire database and media folder and cannot be undone.
+          This permanently overwrites the entire database, media folder and fonts folder (including
+          uploaded custom fonts the file does not contain) and cannot be undone.
         </Message>
 
         <div class="import-actions" data-tour="importexport-import-actions">
@@ -313,6 +320,14 @@ watch(checkedConflictUuids, (uuids) => {
         <Message v-if="importResult.success && importResult.skipped_plugin_data?.length" severity="warn" :closable="false" class="mt-2">
           The file also holds data of {{ importResult.skipped_plugin_data.join(', ') }}. That plugin is not active here, so its data was not imported.
           Switch it on (Admin → Plugins) and import the file again to take it along.
+        </Message>
+        <Message v-if="importResult.success && importResult.skipped_fonts?.length" severity="warn" :closable="false" class="mt-2">
+          Some fonts were skipped:
+          <ul class="import-counts-list">
+            <li v-for="(font, idx) in importResult.skipped_fonts" :key="idx">
+              {{ font.name || font.filename || 'font' }} — {{ font.reason }}
+            </li>
+          </ul>
         </Message>
         <Message v-else-if="!importResult.success" severity="error" :closable="false">
           Import failed: {{ importResult.error }}

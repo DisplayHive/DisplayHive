@@ -35,6 +35,7 @@ stable ``uuid`` column, which is the authoritative identity used here:
 import logging
 
 from . import plugin_data
+from .fonts import FontImportPlan, cleanup_written_font_files, import_fonts, plan_font_import, remove_replaced_font_files, write_planned_font_files
 from .payload import prepare_import_payload
 from .registry import ENTITY_TYPES, get_model
 from .rows import (
@@ -92,6 +93,23 @@ def _resolve_import_selection(data: dict, selection):
                 found_new = True
         return found_new
 
+    def _pull_in_fonts_referenced_by(text):
+        """Mirror of the same helper in ``_resolve_export_selection``: a Design's
+        CSS/styles or content HTML can name an uploaded font by its CSS
+        font-family value."""
+        if not text:
+            return False
+        from application.utils.fonts import text_references_font
+
+        found_new = False
+        for font in all_rows['fonts']:
+            if font['id'] in selected['fonts']:
+                continue
+            if text_references_font(text, font.get('name')):
+                selected['fonts'].add(font['id'])
+                found_new = True
+        return found_new
+
     changed = True
     while changed:
         changed = False
@@ -101,17 +119,28 @@ def _resolve_import_selection(data: dict, selection):
                     selected['gradients'].add(r['gradient_id'])
                     changed = True
             for r in data.get('design_container_styles', []):
-                if r['design_id'] in selected['designs'] and r['contentcontainer_id'] not in selected['contentcontainers']:
-                    selected['contentcontainers'].add(r['contentcontainer_id'])
+                if r['design_id'] in selected['designs']:
+                    if r['contentcontainer_id'] not in selected['contentcontainers']:
+                        selected['contentcontainers'].add(r['contentcontainer_id'])
+                        changed = True
+                    if r.get('value') and _pull_in_fonts_referenced_by(r['value']):
+                        changed = True
+            for r in data.get('design_global_styles', []):
+                if r['design_id'] in selected['designs'] and r.get('value') and _pull_in_fonts_referenced_by(r['value']):
                     changed = True
             for design_id in list(selected['designs']):
                 d = by_id['designs'].get(design_id)
-                if d and d.get('background_image_url') and _pull_in_media_referenced_by(d['background_image_url']):
-                    changed = True
+                if d:
+                    if d.get('background_image_url') and _pull_in_media_referenced_by(d['background_image_url']):
+                        changed = True
+                    if _pull_in_fonts_referenced_by(f"{d.get('html') or ''} {d.get('css') or ''}"):
+                        changed = True
         if selected['contentcontainers']:
             for cid in list(selected['contentcontainers']):
                 c = by_id['contentcontainers'].get(cid)
                 if c and c.get('default_content') and _pull_in_media_referenced_by(c['default_content']):
+                    changed = True
+                if c and c.get('default_content') and _pull_in_fonts_referenced_by(c['default_content']):
                     changed = True
             # Reverse edge — see the matching comment in _resolve_export_selection.
             for r in data.get('design_container_styles', []):
@@ -142,7 +171,10 @@ def _resolve_import_selection(data: dict, selection):
                 if ce and ce.get('contenttype_id') and ce['contenttype_id'] not in selected['contenttypes']:
                     selected['contenttypes'].add(ce['contenttype_id'])
                     changed = True
-                if ce and _pull_in_media_referenced_by(f"{ce.get('serialized_input') or ''} {ce.get('html') or ''}"):
+                ce_text = f"{ce.get('serialized_input') or ''} {ce.get('html') or ''}" if ce else ''
+                if ce and _pull_in_media_referenced_by(ce_text):
+                    changed = True
+                if ce and _pull_in_fonts_referenced_by(ce_text):
                     changed = True
 
     return selected, all_rows
@@ -192,7 +224,7 @@ def _reset_postgres_sequences(db):
         ('screen', 'id'), ('screengroup', 'id'), ('design', 'id'), ('gradient', 'id'),
         ('design_gradient', 'id'), ('design_container_style', 'id'), ('design_global_style', 'id'),
         ('layout', 'id'), ('contenttype', 'id'), ('tagconfig', 'id'), ('contentcontainer', 'id'),
-        ('content_element', 'id'), ('media', 'id'), ('device', 'id'),
+        ('content_element', 'id'), ('media', 'id'), ('font', 'id'), ('device', 'id'),
     ]
     for table, col in sequences:
         # Table and column come from the fixed list above, never from the file being imported.
@@ -206,7 +238,7 @@ def _clear_all_tables(db, models):
     """Delete all rows from every importable table, most-dependent first."""
     (content_element_screengroup, screengroup_screen, layout_container, TagConfig,
      ContentElement, Device, Screen, Screengroup, DesignContainerStyle, DesignGlobalStyle,
-     ContentContainer, Contenttype, Layout, DesignGradient, Design, Gradient, Media) = models
+     ContentContainer, Contenttype, Layout, DesignGradient, Design, Gradient, Media, Font) = models
 
     from application.models.content import LayoutVariation, ContainerPosition, layout_variation_container
     db.session.execute(db.delete(layout_variation_container))
@@ -229,6 +261,7 @@ def _clear_all_tables(db, models):
     db.session.execute(db.delete(Design))
     db.session.execute(db.delete(Gradient))
     db.session.execute(db.delete(Media))
+    db.session.execute(db.delete(Font))
     db.session.commit()
 def _sqlite_foreign_keys(db, enabled: bool) -> None:
     """Switch SQLite's foreign-key enforcement on or off for the import (other databases have no such
@@ -243,7 +276,8 @@ def _sqlite_foreign_keys(db, enabled: bool) -> None:
         db.session.rollback()
 
 
-def import_database(app, db, data: dict, selection=None, mode: str = 'reset', conflict_resolution='skip') -> dict:
+def import_database(app, db, data: dict, selection=None, mode: str = 'reset', conflict_resolution='skip',
+                    *, font_archive=None, fonts_folder=None) -> dict:
     """Import an exported JSON dict, either replacing the whole database
     (``mode='reset'``) or adding into the existing one (``mode='merge'``).
 
@@ -255,6 +289,12 @@ def import_database(app, db, data: dict, selection=None, mode: str = 'reset', co
     ``uuid`` already exists locally: ``'skip'``/``'overwrite'`` (applies to
     every conflict) or ``{'default': ..., 'overrides': {uuid: ...}}`` for a
     global default with per-item exceptions.
+
+    ``font_archive`` (an open ``zipfile.ZipFile``) and ``fonts_folder``
+    (DATA_DIR/fonts) are how uploaded font files travel with an import: only
+    font rows whose file is present in the archive and passes validation are
+    imported, under fresh server-generated filenames (see importexport/fonts.py).
+    Without them, font rows are skipped (a JSON-only import has no font files).
 
     Accepts legacy exports (``export_version`` 3-8) on a best-effort basis —
     see ``payload._normalize_legacy_payload``'s docstring. These have no selection
@@ -268,6 +308,7 @@ def import_database(app, db, data: dict, selection=None, mode: str = 'reset', co
     if version < 9:
         selection = None  # legacy files have no meaningful selection tree
 
+    font_plan = FontImportPlan()
     with app.app_context():
         try:
             _sqlite_foreign_keys(db, False)
@@ -277,6 +318,11 @@ def import_database(app, db, data: dict, selection=None, mode: str = 'reset', co
 
             selected, _ = _resolve_import_selection(data, selection)
             ctx = ImportContext(db, data, selected, mode, conflict_resolution)
+
+            # Validate and select every accepted font before anything is written to
+            # disk; only accepted rows get a file (written under a fresh unique name).
+            font_plan = plan_font_import(ctx, font_archive, fonts_folder)
+            write_planned_font_files(font_plan, fonts_folder)
 
             # FK-safe dependency order (mirrors registry.ENTITY_TYPES):
             import_screens(ctx)
@@ -288,6 +334,7 @@ def import_database(app, db, data: dict, selection=None, mode: str = 'reset', co
             import_contenttypes(ctx)
             import_content_elements(ctx)
             import_media(ctx)
+            import_fonts(ctx, font_plan)
             import_devices(ctx)
             import_soft_associations(ctx)
             import_system_settings(ctx)
@@ -298,6 +345,8 @@ def import_database(app, db, data: dict, selection=None, mode: str = 'reset', co
 
             db.session.commit()
             db.session.expire_all()
+            if fonts_folder:
+                remove_replaced_font_files(font_plan, fonts_folder)
 
             _sqlite_foreign_keys(db, True)
 
@@ -305,8 +354,12 @@ def import_database(app, db, data: dict, selection=None, mode: str = 'reset', co
 
             counts = {key: len(ctx.id_map[key]) for key in ctx.id_map}
             counts.update(plugin_counts)
-            return {'success': True, 'counts': counts, 'skipped_plugin_data': plugin_skipped}
+            result = {'success': True, 'counts': counts, 'skipped_plugin_data': plugin_skipped}
+            if font_plan.skipped:
+                result['skipped_fonts'] = font_plan.skipped
+            return result
         except Exception as e:
+            cleanup_written_font_files(font_plan)
             db.session.rollback()
             _sqlite_foreign_keys(db, True)
             logger.exception('Import failed')
@@ -316,7 +369,7 @@ def import_database(app, db, data: dict, selection=None, mode: str = 'reset', co
 def _clear_all_models():
     from application.models import (
         Screen, Screengroup, ContentElement, Design, Layout, Contenttype,
-        ContentContainer, TagConfig, Media, Device,
+        ContentContainer, TagConfig, Media, Font, Device,
     )
     from application.models.base import screengroup_screen, content_element_screengroup
     from application.models.content import (
@@ -325,5 +378,5 @@ def _clear_all_models():
     return (
         content_element_screengroup, screengroup_screen, layout_container, TagConfig,
         ContentElement, Device, Screen, Screengroup, DesignContainerStyle, DesignGlobalStyle,
-        ContentContainer, Contenttype, Layout, DesignGradient, Design, Gradient, Media,
+        ContentContainer, Contenttype, Layout, DesignGradient, Design, Gradient, Media, Font,
     )

@@ -32,6 +32,7 @@ def test_fresh_install_uses_data_dir_for_everything(roots):
     assert p.media == str(data_dir / 'media')
     assert p.media_previews == str(data_dir / 'media_previews')
     assert p.media_renditions == str(data_dir / 'media_renditions')
+    assert p.fonts == str(data_dir / 'fonts')
     assert p.import_staging == str(data_dir / 'import-staging')
     assert p.backups == str(data_dir / 'backups')
     assert p.legacy == []
@@ -98,6 +99,7 @@ def test_ensure_dirs_creates_tight_permissions_but_leaves_existing_ones(roots):
     assert _mode(data_dir) == 0o755
     assert _mode(data_dir / 'media') == 0o755
     assert _mode(data_dir / 'media_previews') == 0o750
+    assert _mode(data_dir / 'fonts') == 0o750
     assert _mode(data_dir / 'import-staging') == 0o700
     assert _mode(data_dir / 'backups') == 0o700
     assert _mode(data_dir / 'db') == 0o700

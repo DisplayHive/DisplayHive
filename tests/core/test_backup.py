@@ -199,11 +199,17 @@ def test_media_backup_is_a_tar_of_the_uploads(tmp_path):
     (media / 'sub').mkdir(parents=True)
     (media / 'logo.png').write_bytes(b'png')
     (media / 'sub' / 'a.jpg').write_bytes(b'jpg')
-    written = backup.create_media_backup(media, tmp_path / 'backups', now=NOW)
+    fonts = tmp_path / 'fonts'
+    fonts.mkdir()
+    (fonts / 'brand-abc123.woff2').write_bytes(b'woff2')
+    written = backup.create_media_backup(media, tmp_path / 'backups', now=NOW, fonts_dir=fonts)
     assert written.name == f'media-{_stamp(NOW)}.tar'
     import tarfile
     with tarfile.open(written) as archive:
-        assert sorted(archive.getnames()) == ['media', 'media/logo.png', 'media/sub', 'media/sub/a.jpg']
+        assert sorted(archive.getnames()) == [
+            'fonts', 'fonts/brand-abc123.woff2',
+            'media', 'media/logo.png', 'media/sub', 'media/sub/a.jpg',
+        ]
 
 
 # --- the upgrade backup: original / retry / partial --------------------------------------------

@@ -28,14 +28,19 @@ def index():
     preview_container = request.args.get('container', 'maincontent')
 
     from application.utils import get_default_design
+    from application.utils.fonts import render_font_faces_css
     design = get_default_design(db)
 
+    # Custom-font @font-face rules are always included (even before the
+    # screen's first upd_content snapshot replaces #design-css), so a Design
+    # can reference an uploaded font from its very first paint.
+    font_faces_css = render_font_faces_css(db)
     if design:
         design_html = design.html or ''
-        design_css = design.css or ''
+        design_css = '\n\n'.join(part for part in (font_faces_css, design.css or '') if part)
     else:
         design_html = ''
-        design_css = ''
+        design_css = font_faces_css
 
     try:
         from application.models import SystemSetting

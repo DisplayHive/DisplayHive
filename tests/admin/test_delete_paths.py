@@ -14,7 +14,7 @@ import sqlalchemy as sa
 
 from application.models import (
     AdminUser, AdminUserIdentity, AdminUserLogin, AuthProvider, ContainerPosition, ContentContainer, ContentElement,
-    Contenttype, Design, DesignContainerStyle, DesignGlobalStyle, DesignGradient, Device, Gradient, Group, GroupRight,
+    Contenttype, Design, DesignContainerStyle, DesignGlobalStyle, DesignGradient, Device, Font, Gradient, Group, GroupRight,
     Layout, RightDefinition, Screen, Screengroup, TagConfig, UserGroup, UserRight, db,
 )
 from tests.admin.test_admin_actions import superadmin_client  # noqa: F401  (fixture)
@@ -154,6 +154,14 @@ def test_deleting_a_user_and_a_group_with_everything_attached(db_session, supera
     delete(superadmin_client, db_session, 'displayhive:admin:rights:cts:delete_group', {'id': child.id})
     delete(superadmin_client, db_session, 'displayhive:admin:rights:cts:delete_group', {'id': parent.id})
     assert db_session.get(AdminUser, user.id) is None
+
+
+def test_deleting_a_custom_font_through_the_handler(db_session, superadmin_client):
+    font = Font(name='dp-font', filename='dp-font-abc123.ttf', format='truetype', file_size=12, created_at=now())
+    db_session.add(font)
+    db_session.commit()
+    assert delete(superadmin_client, db_session, 'displayhive:admin:cts:delete_font', {'id': font.id})['success']
+    assert db_session.get(Font, font.id) is None
 
 
 def test_deleting_a_login_provider_keeps_the_identities_but_not_a_dangling_reference(db_session, superadmin_client, make_user):

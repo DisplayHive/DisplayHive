@@ -218,6 +218,21 @@ export interface MediaItem {
   used_by?: MediaUsage[]
 }
 
+/** A user-uploaded custom font (Designs → More actions → Custom Fonts). */
+export interface CustomFont {
+  id: number
+  name: string
+  filename: string
+  original_filename?: string
+  format: string
+  file_size?: number
+  created_at?: string
+  /** Public URL served by Flask's /fonts/<filename> route. */
+  url: string
+  /** CSS font-family value stored by the Font Family dropdown (e.g. `'My Font', sans-serif`). */
+  css_value: string
+}
+
 /** An SSO (OpenID Connect) identity linked to an admin account. */
 export interface AdminUserIdentity {
   id: number

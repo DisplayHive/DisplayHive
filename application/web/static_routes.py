@@ -1,4 +1,4 @@
-"""Static files: uploaded media, the screen bundle and its assets, logos, favicons."""
+"""Static files: uploaded media and custom fonts, the screen bundle and its assets, logos, favicons."""
 
 import os
 
@@ -29,6 +29,32 @@ def static_media_previews(filename):
 @bp.route('/static/media_renditions/<path:filename>')
 def static_media_renditions(filename):
     return send_from_directory(current_app.config['MEDIA_RENDITIONS_FOLDER'], filename)
+
+
+@bp.route('/fonts/<path:filename>')
+def custom_font(filename):
+    """Serve an uploaded font file, keyed by an existing Font row.
+
+    The DB row is the allowlist: arbitrary or orphaned files in DATA_DIR/fonts
+    are never served. Responses carry ``Access-Control-Allow-Origin: *`` because
+    admin preview iframes are sandboxed without allow-same-origin (opaque
+    origin); font files are public, non-secret assets. Stored filenames are
+    server-generated (with a random suffix), so they can be cached as immutable.
+    """
+    from application.models import Font, db
+    from application.utils.fonts import FONT_MIME_TYPES
+
+    font = db.session.execute(db.select(Font).where(Font.filename == filename)).scalar_one_or_none()
+    if font is None:
+        return 'Not Found', 404
+    mimetype = FONT_MIME_TYPES.get(font.format) or 'application/octet-stream'
+    response = send_from_directory(
+        current_app.config['FONTS_FOLDER'], font.filename, mimetype=mimetype, max_age=31536000,
+    )
+    response.headers['Access-Control-Allow-Origin'] = '*'
+    response.headers['Cross-Origin-Resource-Policy'] = 'cross-origin'
+    response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+    return response
 
 
 @bp.route('/static/icons/<path:filename>')

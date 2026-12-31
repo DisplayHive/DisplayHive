@@ -38,6 +38,7 @@ ENTITY_TYPES = [
     EntityType(key='contenttypes', model_name='Contenttype', label_field='name', depends_on=('layouts',)),
     EntityType(key='content_elements', model_name='ContentElement', label_field='title', depends_on=('contenttypes',)),
     EntityType(key='media', model_name='Media', label_field='filename', depends_on=()),
+    EntityType(key='fonts', model_name='Font', label_field='name', depends_on=()),
     EntityType(key='devices', model_name='Device', label_field='name', depends_on=()),  # screen link is soft/nullable, not a hard dep
 ]
 

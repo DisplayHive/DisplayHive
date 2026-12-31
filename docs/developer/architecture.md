@@ -107,6 +107,10 @@ Defined under `application/models/`:
   `Screen.aspect_ratio` picks the best-matching variation in `upd_content`),
   `SystemSetting`,
   Telegram alerting models (`AlertSubscription`, `TelegramUser`), `Media`,
+  `Font` (a user-uploaded TTF/OTF/WOFF/WOFF2 webfont; files live in
+  `DATA_DIR/fonts`, are served by `/fonts/<filename>` only while a row names
+  them, and their `@font-face` rules are prepended to every generated Design
+  CSS payload),
   and the `plugin` table (which plugins are switched on). The Pretalx tables belong to
   the Pretalx plugin (see [Plugins](plugins.md)).
 - **`device.py`** — `Device` (a physical/browser player: `devicekey`,
@@ -150,7 +154,8 @@ panel feature, using a `displayhive:admin:<feature>:cts:*` (client-to-server)
 | `contenttypes` | CRUD for `Contenttype` and its `TagConfig` fields |
 | `designs` | CRUD for `Design`, `Gradient`, and per-container/global style overrides |
 | `devices` | Connection/adoption handshake (`connection.py`) and management: list, ping, update, assign to screen, find, delete (`management.py`) |
-| `importexport` | Selective DB + media export/import as a zip (type/item tree selection, uuid-based dependency closure, reset/merge import modes) — no Socket.IO handlers of its own; the file transfer and selection endpoints are plain routes in `application/web/importexport_routes.py`, the workflow is `application/admin/importexport/service.py` |
+| `fonts` | Custom font library: upload (HTTP `POST /admin/api/fonts/upload`), list/delete `Font` rows and their files in `DATA_DIR/fonts` (upload/delete require `designs.edit`) |
+| `importexport` | Selective DB + media + fonts export/import as a zip (type/item tree selection, uuid-based dependency closure, reset/merge import modes) — no Socket.IO handlers of its own; the file transfer and selection endpoints are plain routes in `application/web/importexport_routes.py`, the workflow is `application/admin/importexport/service.py` (font file validation/planning in `importexport/fonts.py`) |
 | `layouts` | CRUD for `Layout` and `ContentContainer` positioning/assignment |
 | `matrix` | No handlers of its own — the Matrix page calls the same `screens`/`screengroups` mutations directly |
 | `media` | Media library CRUD, folders, uploads |
@@ -295,7 +300,7 @@ framework:
 - `ts/sw/` — the service worker (built as `dist/screen/sw.js`, served as `/screen-sw.js`, registered by
   `sw-register.ts` with the release's `ASSET_VERSION`): the screen page is network-first with its last
   copy as fallback, the bundle/assets/logos are cached per release (`dh-screen-static-<version>`, old
-  releases' caches are deleted), uploaded media are cached cache-first and bounded (300 files).
+  releases' caches are deleted), uploaded media and custom fonts are cached cache-first and bounded (300 files).
   Socket.IO, `/admin`, previews and impersonation pages are never touched. `routing.ts` holds the rules
   (tested). Together with `content-snapshot.ts` (the last `upd_content`, kept in localStorage per device
   and shown at startup) a screen restarts and keeps playing without the server. Needs https or

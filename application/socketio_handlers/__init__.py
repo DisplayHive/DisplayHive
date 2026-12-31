@@ -19,6 +19,7 @@ from application.admin.screens.sockethandlers import register_admin_screens_hand
 from application.admin.screengroups.sockethandlers import register_admin_screengroups_handlers
 from application.admin.content.sockethandlers import register_admin_content_handlers
 from application.admin.designs.sockethandlers import register_admin_designs_handlers
+from application.admin.fonts.sockethandlers import register_admin_font_handlers
 from application.admin.layouts.sockethandlers import register_admin_layouts_handlers
 from application.admin.contenttypes.sockethandlers import register_admin_contenttypes_handlers
 from application.admin.matrix.sockethandlers import register_admin_matrix_handlers
@@ -55,6 +56,7 @@ def register_all_handlers(socketio, app, db):
     register_admin_screengroups_handlers(socketio, app, db)
     register_admin_content_handlers(socketio, app, db)
     register_admin_designs_handlers(socketio, app, db)
+    register_admin_font_handlers(socketio, app, db)
     register_admin_layouts_handlers(socketio, app, db)
     register_admin_contenttypes_handlers(socketio, app, db)
     register_admin_matrix_handlers(socketio, app, db)

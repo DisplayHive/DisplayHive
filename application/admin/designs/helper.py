@@ -375,9 +375,9 @@ _ACTIVE = object()
 def build_design_payload(db, design=_ACTIVE, *, global_styles=None, gradient_ids=None) -> dict:
     """Assemble the same `{name, html, css, background_effect}` shape pushed
     to screens as `upd_content`'s `design` field — the currently active/
-    default Design's HTML, its fully-layered CSS (global/container styles,
-    Backdrop, then its own hand-written CSS last), and its animated
-    background effect (if any).
+    default Design's HTML, its fully-layered CSS (@font-face rules for
+    uploaded custom fonts, global/container styles, Backdrop, then its own
+    hand-written CSS last), and its animated background effect (if any).
 
     Also used by the admin Layout editor to preview the active Design behind
     the container-positioning canvas — see
@@ -388,17 +388,22 @@ def build_design_payload(db, design=_ACTIVE, *, global_styles=None, gradient_ids
     global styles and applied gradients (the dialog's values that are not saved yet).
     """
     from application.utils.design import get_default_design
+    from application.utils.fonts import render_font_faces_css
 
     if design is _ACTIVE:
         design = get_default_design(db)
 
     # CSS precedence, low to high (all layers are equal-specificity single-
-    # class/element selectors, so source order breaks the tie): global
-    # overrides, then per-container overrides, then the Backdrop (gradients/
-    # image/color), then the Design's own hand-written CSS last — so a plain
-    # CSS edit always wins, a per-container tweak beats a global default, and
-    # an unset property just falls through to whatever's beneath it.
+    # class/element selectors, so source order breaks the tie): @font-face
+    # rules for uploaded custom fonts, global overrides, then per-container
+    # overrides, then the Backdrop (gradients/image/color), then the Design's
+    # own hand-written CSS last — so a plain CSS edit always wins, a
+    # per-container tweak beats a global default, and an unset property just
+    # falls through to whatever's beneath it.
     css_layers = []
+    font_faces_css = render_font_faces_css(db)
+    if font_faces_css:
+        css_layers.append(font_faces_css)
     if design is not None:
         global_style_css = render_global_style_css(db, design, global_styles)
         if global_style_css:

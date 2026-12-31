@@ -157,6 +157,12 @@ export default defineConfig({
         target: backendUrl,
         changeOrigin: true,
       },
+      // Uploaded custom fonts (@font-face CSS references /fonts/<file>; no SPA
+      // route starts with /fonts, so this is a safe prefix match).
+      '/fonts': {
+        target: backendUrl,
+        changeOrigin: true,
+      },
     },
   },
   resolve: {

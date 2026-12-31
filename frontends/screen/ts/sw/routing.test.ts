@@ -35,6 +35,10 @@ describe("strategyFor", () => {
     expect(get("/static/icons/lucide/home.svg")).toBe("media");
   });
 
+  it("caches uploaded custom fonts so @font-face rules work offline", () => {
+    expect(get("/fonts/my-font-abc123.woff2")).toBe("media");
+  });
+
   it("leaves everything else alone", () => {
     expect(get("/socket.io/?EIO=4&transport=polling")).toBe("bypass");
     expect(get("/screen-sw.js?v=1")).toBe("bypass");

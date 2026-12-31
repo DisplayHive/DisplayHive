@@ -339,13 +339,17 @@ def restore_with_safety_backup(engine: Engine, backup_file, directory, echo=lamb
 # --- the media ----------------------------------------------------------------------
 
 
-def create_media_backup(media_dir, directory, now: Optional[datetime] = None) -> Path:
-    """An (uncompressed: images are compressed already) tar of the uploaded media.
+def create_media_backup(media_dir, directory, now: Optional[datetime] = None, fonts_dir=None) -> Path:
+    """An (uncompressed: media is compressed already) tar of the uploaded media,
+    and of the uploaded custom fonts when *fonts_dir* is given.
     Previews and renditions are regenerated and not part of it."""
     media_dir = Path(media_dir)
+    fonts_path = Path(fonts_dir) if fonts_dir else None
     directory = _prepare_directory(directory)
     now = now or datetime.now(timezone.utc)
     total = sum(f.stat().st_size for f in media_dir.rglob('*') if f.is_file()) if media_dir.is_dir() else 0
+    if fonts_path is not None and fonts_path.is_dir():
+        total += sum(f.stat().st_size for f in fonts_path.rglob('*') if f.is_file())
     _check_space(directory, total)
     partial = directory / f'.media-{now.strftime(TIMESTAMP)}-{os.getpid()}.partial'
     partial.unlink(missing_ok=True)
@@ -353,6 +357,8 @@ def create_media_backup(media_dir, directory, now: Optional[datetime] = None) ->
         with tarfile.open(partial, 'w') as archive:
             if media_dir.is_dir():
                 archive.add(media_dir, arcname='media')
+            if fonts_path is not None and fonts_path.is_dir():
+                archive.add(fonts_path, arcname='fonts')
         os.chmod(partial, 0o600)
         return _publish(partial, directory, lambda n: f'media-{now.strftime(TIMESTAMP)}' + (f'-{n}' if n else '') + '.tar')
     finally:
@@ -449,7 +455,7 @@ def media_backup_due(directory, settings: Settings, now: datetime) -> bool:
     return last is None or now - last >= timedelta(days=settings.media_interval_days)
 
 
-def run_scheduled(engine: Engine, directory, media_dir, settings: Settings, now: Optional[datetime] = None) -> list:
+def run_scheduled(engine: Engine, directory, media_dir, settings: Settings, now: Optional[datetime] = None, fonts_dir=None) -> list:
     """Whatever is due: a database backup and/or a media archive, then
     retention. Returns the files written."""
     now = now or datetime.now(timezone.utc)
@@ -457,7 +463,7 @@ def run_scheduled(engine: Engine, directory, media_dir, settings: Settings, now:
     if database_backup_due(directory, settings, now):
         written.append(create_db_backup(engine, directory, 'scheduled', now=now))
     if media_backup_due(directory, settings, now):
-        written.append(create_media_backup(media_dir, directory, now=now))
+        written.append(create_media_backup(media_dir, directory, now=now, fonts_dir=fonts_dir))
     if written:
         prune_scheduled(directory, settings)
     return written

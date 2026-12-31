@@ -13,8 +13,13 @@ import TabList from 'primevue/tablist'
 import Tab from 'primevue/tab'
 import TabPanels from 'primevue/tabpanels'
 import TabPanel from 'primevue/tabpanel'
+import { onMounted } from 'vue'
+import { useFontsStore } from '../../stores/fonts'
 import { CONTAINER_STYLE_GROUPS, type FontProperty, type FontOption } from '../../utils/design/containerFontProperties'
 import type { DefaultColor } from '../../types/models'
+
+const fontsStore = useFontsStore()
+onMounted(() => fontsStore.ensureLoaded())
 
 const props = defineProps<{
   /** property -> CSS value for the selected container */
@@ -48,10 +53,14 @@ const defaultLabel = (p: FontProperty): string => (p.systemDefault ? `${p.system
 
 // "(not set)" becomes "<default> (Systemdefault)", and the preset that equals
 // the default is dropped from the list (it would be a duplicate of it).
-const optionsFor = (p: FontProperty): FontOption[] =>
-  (p.options ?? [])
+// Font Family also offers user-uploaded custom fonts (Designs → More actions → Custom Fonts).
+const optionsFor = (p: FontProperty): FontOption[] => {
+  const base = (p.options ?? [])
     .filter((o) => !(p.systemDefault && o.value === p.systemDefault))
     .map((o) => (o.value === '' ? { ...o, label: defaultLabel(p) } : o))
+  if (p.key !== 'font-family') return base
+  return [...base, ...fontsStore.fontOptions]
+}
 
 const getNumber = (p: FontProperty): number | null => {
   const unit = p.unit ?? ''

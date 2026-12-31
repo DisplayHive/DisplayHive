@@ -16,7 +16,7 @@ from .registry import ENTITY_TYPES, get_model
 
 logger = logging.getLogger(__name__)
 
-EXPORT_VERSION = 13  # bumped from 12: 'plugin_data' can hold the core's 'apisources' section. 12: 'plugin_data' (what plugins own). 11: content elements carry 'recurrence' (weekly windows); 10 added 'system_settings'.
+EXPORT_VERSION = 14  # 14: 'fonts' (uploaded custom fonts, files in fonts/). 13: 'plugin_data' can hold the core's 'apisources' section. 12: 'plugin_data' (what plugins own). 11: content elements carry 'recurrence' (weekly windows); 10 added 'system_settings'.
 
 # Export — one row-serialiser per entity type, filtered to a resolved id set.
 # ---------------------------------------------------------------------------
@@ -109,6 +109,16 @@ def _row_media(med):
     }
 
 
+def _row_font(f):
+    return {
+        'id': f.id, 'uuid': f.uuid,
+        'name': f.name, 'filename': f.filename,
+        'original_filename': f.original_filename, 'format': f.format,
+        'file_size': getattr(f, 'file_size', None),
+        'created_at': f.created_at.isoformat() if f.created_at else None,
+    }
+
+
 def _row_device(d, selected_screen_ids):
     return {
         'id': d.id, 'uuid': d.uuid,
@@ -164,6 +174,24 @@ def _resolve_export_selection(db, selection):
                 found_new = True
         return found_new
 
+    def _pull_in_fonts_referenced_by(text):
+        """Fonts aren't hard FKs either — a Design's CSS/style rows (or raw
+        content HTML) reference an uploaded family by its CSS font-family
+        value / quoted name. Pull those fonts into the selection so a selective
+        export/import doesn't leave the design without its font."""
+        if not text:
+            return False
+        from application.utils.fonts import text_references_font
+
+        found_new = False
+        for font in all_rows['fonts']:
+            if font.id in selected['fonts']:
+                continue
+            if text_references_font(text, font.name):
+                selected['fonts'].add(font.id)
+                found_new = True
+        return found_new
+
     changed = True
     while changed:
         changed = False
@@ -176,14 +204,24 @@ def _resolve_export_selection(db, selection):
                 if r.contentcontainer_id not in selected['contentcontainers']:
                     selected['contentcontainers'].add(r.contentcontainer_id)
                     changed = True
+                if r.value and _pull_in_fonts_referenced_by(r.value):
+                    changed = True
+            for r in db.session.execute(db.select(sm['DesignGlobalStyle']).where(sm['DesignGlobalStyle'].design_id.in_(selected['designs']))).scalars():
+                if r.value and _pull_in_fonts_referenced_by(r.value):
+                    changed = True
             for design_id in list(selected['designs']):
                 d = by_id['designs'].get(design_id)
-                if d and d.background_image_url and _pull_in_media_referenced_by(d.background_image_url):
-                    changed = True
+                if d:
+                    if d.background_image_url and _pull_in_media_referenced_by(d.background_image_url):
+                        changed = True
+                    if _pull_in_fonts_referenced_by(f"{d.html or ''} {d.css or ''}"):
+                        changed = True
         if selected['contentcontainers']:
             for cid in list(selected['contentcontainers']):
                 c = by_id['contentcontainers'].get(cid)
                 if c and c.default_content and _pull_in_media_referenced_by(c.default_content):
+                    changed = True
+                if c and c.default_content and _pull_in_fonts_referenced_by(c.default_content):
                     changed = True
             # Reverse edge: a container's font/background-color etc. lives on
             # whichever Design(s) style it (DesignContainerStyle) — without
@@ -219,7 +257,10 @@ def _resolve_export_selection(db, selection):
                 if ce and ce.contenttype_id and ce.contenttype_id not in selected['contenttypes']:
                     selected['contenttypes'].add(ce.contenttype_id)
                     changed = True
-                if ce and _pull_in_media_referenced_by(f"{ce.serialized_input or ''} {ce.html or ''}"):
+                ce_text = f"{ce.serialized_input or ''} {ce.html or ''}" if ce else ''
+                if ce and _pull_in_media_referenced_by(ce_text):
+                    changed = True
+                if ce and _pull_in_fonts_referenced_by(ce_text):
                     changed = True
 
     return selected, all_rows
@@ -326,6 +367,7 @@ def export_database(app, db, selection=None):
             'content_elements': [_row_content_element(m) for m in rows_of('content_elements')],
             'content_element_screengroup': content_element_screengroup_rows,
             'media': [_row_media(med) for med in rows_of('media')],
+            'fonts': [_row_font(f) for f in rows_of('fonts')],
             'devices': [_row_device(d, selected['screens']) for d in rows_of('devices')],
             'plugin_data': plugin_data.export_sections(db, selection),
         }

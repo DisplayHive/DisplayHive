@@ -5,6 +5,7 @@ import DialogTitle from '../components/ui/DialogTitle.vue'
 import DialogFooter from '../components/ui/DialogFooter.vue'
 import DesignEditor from '../components/designs/DesignEditor.vue'
 import GradientDialogs from '../components/designs/GradientDialogs.vue'
+import FontsDialog from '../components/designs/FontsDialog.vue'
 import { provideGradients } from '../composables/designs/useGradients'
 import { newColorId } from '../composables/designs/useDefaultColors'
 import { useConfirmAction } from '../composables/useConfirmAction'
@@ -12,6 +13,7 @@ import { useOpenFromQuery } from '../composables/useOpenFromQuery'
 import { useSocket } from '../composables/useSocket'
 import { useAck } from '../composables/useAck'
 import { useRightsStore } from '../stores/rights'
+import { useFontsStore } from '../stores/fonts'
 import { blankDesignForm } from '../types/designForm'
 import { designFormPayload } from '../utils/design/designPayload'
 import type { Design, DefaultColor } from '../types/models'
@@ -31,10 +33,19 @@ const { confirmDanger } = useConfirmAction()
 const { on, off, emit } = useSocket()
 const { request } = useAck()
 const rightsStore = useRightsStore()
+const fontsStore = useFontsStore()
 
 const canCreate = computed(() => rightsStore.can('designs.create'))
 const canEdit = computed(() => rightsStore.can('designs.edit'))
 const canDelete = computed(() => rightsStore.can('designs.delete'))
+
+// Custom Fonts dialog (upload/list/delete); the shared fonts store feeds the
+// Font Family dropdowns in Global Styles and Container Design.
+const showFontsDialog = ref(false)
+const openFontsDialog = () => {
+  fontsStore.fetch()
+  showFontsDialog.value = true
+}
 
 const designs = ref<Design[]>([])
 const loading = ref(true)
@@ -176,6 +187,7 @@ onMounted(() => {
   on('displayhive:admin:stc:upd_designs', handleDesignsList)
   on('displayhive:admin:stc:design_detail', handleDesignDetail)
   refreshData()
+  fontsStore.ensureLoaded()
 })
 
 onUnmounted(() => {
@@ -268,6 +280,7 @@ useOpenFromQuery(() => designs.value, openEditDialog, () => canEdit.value)
   <div v-else data-tour="designs-page" class="designs-view">
     <PageActions
       :primary="canCreate ? { label: 'New Design', icon: 'pi pi-plus', tour: 'designs-new', onClick: openNewDialog } : null"
+      :secondary="canEdit ? [{ label: 'Custom Fonts', icon: 'pi pi-language', tour: 'designs-fonts', title: 'Upload and manage custom fonts', onClick: openFontsDialog }] : []"
     />
     <Card>
       <template #content>
@@ -367,6 +380,7 @@ useOpenFromQuery(() => designs.value, openEditDialog, () => canEdit.value)
     </Dialog>
 
     <GradientDialogs />
+    <FontsDialog v-model:visible="showFontsDialog" />
   </div>
 </template>
 

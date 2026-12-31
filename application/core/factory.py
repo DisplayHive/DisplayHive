@@ -151,8 +151,10 @@ def create_app(overrides: Optional[dict] = None, *, startup: bool = True):
     net.register_policy(app, db)
     register_all_handlers(socketio, app, db)
     register_auth_routes(app, db)             # /admin/api/auth/*
-    app.request_class = DataDirRequest        # media upload streams to disk
+    app.request_class = DataDirRequest        # media/font uploads stream to disk
     register_media_routes(app, db)            # /admin/api/media/upload
+    from application.admin.fonts.routes import register_font_routes
+    register_font_routes(app, db)             # /admin/api/fonts/upload
     from application.admin.icons.routes import register_icon_routes
     register_icon_routes(app, db, on_change=lambda: app.extensions['icon_libraries_push']())   # /admin/api/icons/upload
     from application.admin.plugins.routes import register_plugin_routes

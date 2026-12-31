@@ -14,6 +14,7 @@ export const ENTITY_TYPE_LABELS: Record<string, string> = {
   contenttypes: 'Content Types',
   content_elements: 'Content Elements',
   media: 'Media',
+  fonts: 'Fonts',
   devices: 'Devices',
 }
 export const ENTITY_TYPE_ORDER = Object.keys(ENTITY_TYPE_LABELS)

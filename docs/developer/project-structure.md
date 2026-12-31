@@ -64,7 +64,8 @@ A map of the repository: where things live and where a new file belongs.
   - `app/` — the app shell (`AppHeader`, `AppBanners`, `CommandPalette`, …),
   - one folder per feature (`media/`, `devices/`, `screens/`, `screengroups/`,
     `contenttypes/`, `plugins/`, `importexport/`, `settings/`, `users/`,
-    `dashboard/`, `designs/`, `layout/`, `content/`, `contentEdit/`).
+    `dashboard/`, `designs/` (including the Custom Fonts dialog), `layout/`,
+    `content/`, `contentEdit/`).
     Field handlers live in `fields/` with the registry in `fields/registry.ts`.
 - `composables/` — shared stateful logic (`useXxx.ts`), grouped in folders
   per feature; a page's socket state can live here too (`useAlerting.ts`).

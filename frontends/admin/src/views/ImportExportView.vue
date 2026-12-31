@@ -23,10 +23,11 @@ const rightsStore = useRightsStore()
   <div v-else data-tour="importexport-page" class="importexport-view">
     <Message severity="warn" :closable="false" class="not-a-backup-notice">
       <strong>This is not a full system backup.</strong> It exports/imports display content
-      (screens, designs, layouts, content, media, devices) and general app settings
+      (screens, designs, layouts, content, media, custom fonts, devices) and general app settings
       only. It never includes admin user accounts, API keys or tokens (Telegram bot token, Pretalx
       credentials), or log files — restoring a file elsewhere will not recreate logins or
-      integration credentials.
+      integration credentials. Uploaded fonts are included as files: only upload fonts you have a
+      licence to use and share.
     </Message>
 
     <ExportCard />
